@@ -8,7 +8,7 @@ exec dbus-update-activation-environment --all
 exec_always ~/.local/bin/skwd-theme
 seat * xcursor_theme catppuccin-mocha-rosewater-cursors 24
 exec mako -c ~/.cache/skwd-theme/mako
-exec_always pgrep -x vibepanel >/dev/null || fish ~/.local/bin/start-vibepanel.fish >>/home/andy/.local/state/vibepanel-startup.log 2>&1
+# disabled (using Quickshell bar): exec_always pgrep -x vibepanel >/dev/null || fish ~/.local/bin/start-vibepanel.fish >>/home/andy/.local/state/vibepanel-startup.log 2>&1
 exec ~/.local/bin/start-bluebubbles-mako
 exec sunsetr
 # Dynamic tiling: alternate split direction based on focused window shape
@@ -377,7 +377,9 @@ include /etc/sway/config.d/*
 
 # skwd-wall: wallpaper daemon + picker
 swaybg_command -
-exec env LD_LIBRARY_PATH=$HOME/.local/lib/skwd-paper ~/.local/bin/skwd-walld --wait-for-session
+# now a systemd user service (skwd-walld.service, bound to sway-session.target)
+# exec env LD_LIBRARY_PATH=$HOME/.local/lib/skwd-paper ~/.local/bin/skwd-walld --wait-for-session
+exec systemctl --user restart skwd-walld.service
 bindsym $mod+Shift+w exec ~/.local/bin/skwd-wall-v2
 # Recolour apps whenever skwd-wall finishes a new palette
 exec sh -c 'while :; do ~/.local/bin/skwd-helm watch --exec ~/.local/bin/skwd-theme; sleep 2; done'

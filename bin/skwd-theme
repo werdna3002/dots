@@ -516,10 +516,12 @@ def recolour_ghostty(m):
 
 def ensure_daemons():
     """Start the Quickshell bar if it isn't running."""
-    for name, cmd in {
-        "qs": ["qs", "-c", "bar"],
+    # match on the full command line: the qs wrapper runs as "quickshell",
+    # so `pgrep -x qs` never matched and every run spawned another bar
+    for pattern, cmd in {
+        "quickshell -c bar": ["qs", "-c", "bar"],
     }.items():
-        if subprocess.run(["pgrep", "-x", name],
+        if subprocess.run(["pgrep", "-f", pattern],
                           stdout=subprocess.DEVNULL).returncode:
             subprocess.Popen(cmd, start_new_session=True,
                              stdout=subprocess.DEVNULL,
