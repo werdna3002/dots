@@ -4,6 +4,9 @@
 #
 # Read `man 5 sway` for a complete reference.
 exec dbus-update-activation-environment --all
+# KeePassXC is the Secret Service (org.freedesktop.secrets) for apps like gh
+exec keepassxc --minimized
+exec blueman-applet
 # Quickshell bar (qs -c bar) is started by skwd-theme (with wallpaper-palette colours)
 exec_always ~/.local/bin/skwd-theme
 seat * xcursor_theme catppuccin-mocha-rosewater-cursors 24

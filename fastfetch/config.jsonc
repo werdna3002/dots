@@ -1,10 +1,11 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
   "logo": {
-    "type": "auto",
-    "source": "~/.config/fastfetch/logo.txt",
+    "type": "builtin",
+    "source": "NixOS",
     "color": {
-      "1": "blue"
+      "1": "blue",
+      "2": "cyan"
     },
     "padding": {
       "top": 1,
@@ -72,7 +73,7 @@
       "type": "packages",
       "key": "│   packages ",
       "keyColor": "blue",
-      "format": "{xbps} xbps · {nix-user} nix · {flatpak-all} flatpak"
+      "format": "{nix-system} system · {nix-user} user · {flatpak-all} flatpak"
     },
     {
       "type": "uptime",
