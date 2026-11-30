@@ -36,3 +36,10 @@
 /fish/fish_variables
 # Debug logs
 *.log
+
+# Ad-hoc backup copies (git history already keeps old versions)
+*.pre-*
+*.bak
+*.bak-*
+*.orig
+*.old

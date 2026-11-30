@@ -1,5 +1,0 @@
-[main]
-gtk-theme=Adwaita-dark
-style=/home/andy/.config/gtklock/style.css
-time-format=%H:%M
-date-format=%A, %B %d
