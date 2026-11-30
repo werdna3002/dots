@@ -1,0 +1,546 @@
+#!/usr/bin/env python3
+"""Recolour the Quickshell bar, sway, ghostty, yazi, Obsidian (and its Genkan plugin) and more from skwd-wall's wallpaper palette.
+
+usage: skwd-theme [apply|on|off]
+
+  apply  regenerate themed files if the palette or a source config changed
+         (run by the skwd-helm watch hook and at sway startup)
+  on     follow the wallpaper palette again and apply now
+  off    go back to the plain Catppuccin colours from your configs
+
+Your configs stay the source of truth: the Quickshell bar's theme.json, ghostty's gtk.css,
+vibepanel's style.base.css,
+mako's config, fuzzel.ini and the sway client.* colours are read as-is and
+only their Catppuccin hex values are swapped. Edit those files as usual; the
+next apply picks up the changes. GTK apps get @define-color overrides via an
+@import in ~/.config/gtk-{3,4}.0/gtk.css, and Thunar (GTK3 Adwaita, which
+hardcodes most colours) gets full rules from ~/.config/skwd-theme/thunar.css
+via a second @import in gtk-3.0/gtk.css. Generated files live in
+~/.cache/skwd-theme/.
+"""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+SCHEME = f"{HOME}/.cache/skwd-wall-v2/scheme.json"
+OUT = f"{HOME}/.cache/skwd-theme"
+DISABLED = f"{OUT}/disabled"
+STAMP = f"{OUT}/.stamp"
+# Quickshell bar watches the generated quickshell.json and restyles live
+QUICKSHELL_THEME = f"{HOME}/.config/quickshell/bar/theme.json"
+GHOSTTY_GTK = f"{HOME}/.config/ghostty/gtk.css"
+MAKO = f"{HOME}/.config/mako/config"
+FUZZEL = f"{HOME}/.config/fuzzel/fuzzel.ini"
+# vibepanel only reads style.css, which @imports our copy of this file
+VIBEPANEL = f"{HOME}/.config/vibepanel/style.base.css"
+# Spicetify: [mocha] is recoloured into a managed [skwd] block in the same file
+SPICETIFY_INI = f"{HOME}/.config/spicetify/Themes/catppuccin/color.ini"
+SPICETIFY_BEGIN = "# >>> skwd-theme (generated from [mocha]; do not edit) >>>"
+SPICETIFY_END = "# <<< skwd-theme <<<"
+# Stylus: Catppuccin userstyles all read colours from lib/std/v1.less's
+# @catppuccin map; we redefine that map (Mocha recoloured) after its @import.
+# stylus-export.json is a Stylus backup; the result is imported by hand.
+STYLUS_EXPORT = f"{HOME}/.config/skwd-theme/stylus-export.json"
+CATPPUCCIN_PALETTE = f"{HOME}/.config/skwd-theme/catppuccin-palette.less"
+CATPPUCCIN_LIB_IMPORT = '@import "https://userstyles.catppuccin.com/lib/std/v1.less";'
+# Obsidian: each vault using the Catppuccin theme gets a CSS snippet that
+# redefines its Mocha block (copied from theme.css, recoloured)
+OBSIDIAN_VAULTS = f"{HOME}/.config/obsidian/obsidian.json"
+OBSIDIAN_SNIPPET = "skwd-theme"
+THUNAR = f"{HOME}/.config/skwd-theme/thunar.css"
+# Yazi: Mocha-coloured flavor source, recoloured into a flavor theme.toml uses
+YAZI = f"{HOME}/.config/skwd-theme/yazi.toml"
+YAZI_FLAVOR = f"{HOME}/.config/yazi/flavors/skwd.yazi"
+SOURCES = (QUICKSHELL_THEME, GHOSTTY_GTK, MAKO, FUZZEL, VIBEPANEL, THUNAR,
+           STYLUS_EXPORT, CATPPUCCIN_PALETTE, YAZI)
+
+# Catppuccin Mocha colour -> skwd palette role (material name or base16 slot)
+MOCHA = {
+    "#1e1e2e": "surface",                    # base
+    "#313244": "surface_container_high",     # surface0
+    "#45475a": "surface_container_highest",  # surface1
+    "#585b70": "outline_variant",            # surface2
+    "#6c7086": "outline_variant",            # overlay0
+    "#7f849c": "outline",                    # overlay1
+    "#9399b2": "outline",                    # overlay2
+    "#11111b": "surface_container_lowest",   # crust
+    "#181825": "surface_container_low",      # mantle
+    "#313344": "surface_container_high",     # (spicetify's surface0 typo)
+    "#f2cdcd": "tertiary",                   # flamingo
+    "#eba0ac": "error",                      # maroon
+    "#94e2d5": "base0C",                     # teal
+    "#74c7ec": "base0D",                     # sapphire
+    "#b4befe": "secondary",                  # lavender
+    "#cdd6f4": "on_surface",                 # text
+    "#bac2de": "on_surface_variant",         # subtext1
+    "#a6adc8": "outline",                    # subtext0
+    "#cba6f7": "primary",                    # mauve
+    "#f5c2e7": "tertiary",                   # pink
+    "#f38ba8": "error",                      # red
+    "#fab387": "base09",                     # peach
+    "#f9e2af": "base0A",                     # yellow
+    "#a6e3a1": "base0B",                     # green
+    "#89dceb": "base0C",                     # sky
+    "#89b4fa": "base0D",                     # blue
+    "#f5e0dc": "primary",                    # rosewater (cursor)
+}
+
+# Same colours as the client.* lines in the sway config
+SWAY_CLIENTS = {
+    "focused": ["#cba6f7", "#1e1e2e", "#cdd6f4", "#cba6f7", "#cba6f7"],
+    "unfocused": ["#45475a", "#1e1e2e", "#a6adc8", "#45475a", "#45475a"],
+    "focused_inactive": ["#45475a", "#1e1e2e", "#a6adc8", "#45475a", "#45475a"],
+    "urgent": ["#f38ba8", "#1e1e2e", "#f38ba8", "#f38ba8", "#f38ba8"],
+}
+
+# Ghostty ANSI 0-15, as Catppuccin Mocha assigns them
+GHOSTTY_ANSI = ["#1e1e2e", "#f38ba8", "#a6e3a1", "#f9e2af",
+                "#89b4fa", "#f5c2e7", "#89dceb", "#bac2de",
+                "#585b70", "#f38ba8", "#a6e3a1", "#f9e2af",
+                "#89b4fa", "#f5c2e7", "#89dceb", "#cdd6f4"]
+
+# Linux VT palette for tuigreet (read by setvtrgb in greetd's run script):
+# magenta is the accent (mauve, like sway's focus border), light magenta
+# lavender, gray/dark gray the subtexts, white the main text
+VT_ANSI = ["#1e1e2e", "#f38ba8", "#a6e3a1", "#f9e2af",
+           "#89b4fa", "#cba6f7", "#89dceb", "#bac2de",
+           "#a6adc8", "#f38ba8", "#a6e3a1", "#f9e2af",
+           "#89b4fa", "#b4befe", "#89dceb", "#cdd6f4"]
+
+
+def load_palette():
+    """Mocha -> palette mapping, or identity when disabled / no palette yet."""
+    if os.path.exists(DISABLED) or not os.path.exists(SCHEME):
+        return {h: h for h in MOCHA}
+    with open(SCHEME) as f:
+        s = json.load(f)
+    pal = {k: v["dark"]["color"] for k, v in s["colors"].items()}
+    pal.update(s["base16"])
+    return {mocha: pal[role] for mocha, role in MOCHA.items()}
+
+
+def recolour(text, m):
+    return re.sub(r"#[0-9a-fA-F]{6}\b",
+                  lambda x: m.get(x.group(0).lower(), x.group(0)), text)
+
+
+def recolour_bare(text, m):
+    """fuzzel style: key=RRGGBBAA, no leading #; alpha is kept."""
+    def sub(x):
+        rgb = "#" + x.group(2).lower()
+        return x.group(1) + m.get(rgb, rgb)[1:] + x.group(3)
+    return re.sub(r"(=\s*)([0-9a-fA-F]{6})([0-9a-fA-F]{2})\b", sub, text)
+
+
+def gtk_css(m):
+    """Adwaita / libadwaita named colours (GTK 3 and 4 both read these)."""
+    bg, fg, accent = m["#1e1e2e"], m["#cdd6f4"], m["#cba6f7"]
+    card, raised, dim = m["#313244"], m["#45475a"], m["#a6adc8"]
+    on_accent = m["#1e1e2e"]
+    named = {
+        # libadwaita (GTK 4)
+        "accent_color": accent, "accent_bg_color": accent,
+        "accent_fg_color": on_accent,
+        "window_bg_color": bg, "window_fg_color": fg,
+        "view_bg_color": bg, "view_fg_color": fg,
+        "headerbar_bg_color": card, "headerbar_fg_color": fg,
+        "headerbar_backdrop_color": bg,
+        "sidebar_bg_color": card, "sidebar_fg_color": fg,
+        "card_bg_color": card, "card_fg_color": fg,
+        "dialog_bg_color": card, "dialog_fg_color": fg,
+        "popover_bg_color": card, "popover_fg_color": fg,
+        "destructive_bg_color": m["#f38ba8"], "destructive_fg_color": on_accent,
+        "success_bg_color": m["#a6e3a1"], "warning_bg_color": m["#f9e2af"],
+        "error_bg_color": m["#f38ba8"],
+        # Adwaita (GTK 3)
+        "theme_bg_color": bg, "theme_fg_color": fg,
+        "theme_base_color": bg, "theme_text_color": fg,
+        "theme_selected_bg_color": accent, "theme_selected_fg_color": on_accent,
+        "insensitive_fg_color": dim, "borders": raised,
+    }
+    return "".join(f"@define-color {k} {v};\n" for k, v in named.items())
+
+
+def write(name, text):
+    with open(f"{OUT}/{name}", "w") as f:
+        f.write(text)
+
+
+def stamp(m):
+    h = hashlib.sha256(json.dumps(m, sort_keys=True).encode())
+    for p in SOURCES:
+        try:
+            with open(p, "rb") as f:
+                h.update(f.read())
+        except FileNotFoundError:
+            pass
+    h.update(spicetify_split()[1].encode())
+    for _, block in obsidian_vaults():
+        h.update(block.encode())
+    return h.hexdigest()
+
+
+def spicetify_split():
+    """color.ini without our managed block, and its [mocha] section."""
+    try:
+        with open(SPICETIFY_INI) as f:
+            text = f.read()
+    except FileNotFoundError:
+        return None, ""
+    text = re.sub(rf"\n*{re.escape(SPICETIFY_BEGIN)}.*?{re.escape(SPICETIFY_END)}\n?",
+                  "\n", text, flags=re.S)
+    mocha = re.search(r"^\[mocha\]\n(.*?)(?=^\[|\Z)", text, flags=re.M | re.S)
+    return text, mocha.group(1) if mocha else ""
+
+
+def spicetify(m):
+    base, mocha = spicetify_split()
+    if base is None or not mocha:
+        return
+    # values are bare hex (any case): "key = 1E1E2E"
+    body = re.sub(r"(=\s*)([0-9a-fA-F]{6})\b",
+                  lambda x: x.group(1) + m.get("#" + x.group(2).lower(),
+                                               "#" + x.group(2))[1:], mocha)
+    block = f"{SPICETIFY_BEGIN}\n[skwd]\n{body.rstrip()}\n{SPICETIFY_END}\n"
+    with open(SPICETIFY_INI, "w") as f:
+        f.write(base.rstrip("\n") + "\n\n" + block)
+    subprocess.run([f"{HOME}/.spicetify/spicetify", "-q", "refresh"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def apply(force=False):
+    os.makedirs(OUT, exist_ok=True)
+    m = load_palette()
+    new = stamp(m)
+    try:
+        with open(STAMP) as f:
+            if f.read() == new and not force:
+                ensure_daemons()
+                return
+    except FileNotFoundError:
+        pass
+
+    with open(QUICKSHELL_THEME) as f:
+        write("quickshell.json", recolour(f.read(), m))
+    with open(GHOSTTY_GTK) as f:
+        write("ghostty-gtk.css", recolour(f.read(), m))
+    write("ghostty", "\n".join([
+        f"background = {m['#1e1e2e']}",
+        f"foreground = {m['#cdd6f4']}",
+        f"cursor-color = {m['#f5e0dc']}",
+        f"selection-background = {m['#45475a']}",
+        f"selection-foreground = {m['#cdd6f4']}",
+        *(f"palette = {i}={m[h]}" for i, h in enumerate(GHOSTTY_ANSI)),
+        f"gtk-custom-css = {OUT}/ghostty-gtk.css",
+    ]) + "\n")
+    sway = [f"client.{cls} " + " ".join(m[h] for h in cols)
+            for cls, cols in SWAY_CLIENTS.items()]
+    write("sway", "\n".join(sway) + "\n")
+    with open(MAKO) as f:
+        write("mako", recolour(f.read(), m))
+    with open(FUZZEL) as f:
+        write("fuzzel.ini", recolour_bare(f.read(), m))
+    with open(VIBEPANEL) as f:
+        write("vibepanel.css", recolour(f.read(), m))
+    write("gtk.css", gtk_css(m))
+    with open(THUNAR) as f:
+        write("thunar.css", recolour(f.read(), m))
+    yazi(m)
+    vt = [m[h] for h in VT_ANSI]
+    write("vtrgb", "".join(",".join(str(int(c[i:i + 2], 16)) for c in vt) + "\n"
+                           for i in (1, 3, 5)))
+
+    # Live updates: sway borders now, mako
+    # re-reads its -c file; fuzzel and new GTK windows read theirs at launch
+    for line in sway:
+        subprocess.run(["swaymsg", line], stdout=subprocess.DEVNULL)
+    subprocess.run(["makoctl", "reload"], stderr=subprocess.DEVNULL)
+    recolour_ghostty(m)
+    spicetify(m)
+    pywalfox(m)
+    stylus(m)
+    obsidian(m)
+    ensure_daemons()
+
+    with open(STAMP, "w") as f:
+        f.write(new)
+
+
+def yazi(m):
+    """Yazi reads flavors only from its config dir; new instances pick it up."""
+    try:
+        with open(YAZI) as f:
+            text = f.read()
+    except FileNotFoundError:
+        return
+    os.makedirs(YAZI_FLAVOR, exist_ok=True)
+    with open(f"{YAZI_FLAVOR}/flavor.toml", "w") as f:
+        f.write("# generated by skwd-theme from ~/.config/skwd-theme/yazi.toml; "
+                "do not edit\n" + recolour(text, m))
+
+
+def stylus(m):
+    """Write a Stylus backup with every Catppuccin style's Mocha recoloured."""
+    try:
+        with open(STYLUS_EXPORT) as f:
+            backup = json.load(f)
+        with open(CATPPUCCIN_PALETTE) as f:
+            palette = f.read()
+    except FileNotFoundError:
+        return
+    # only the @mocha line holds Mocha colours, so a plain recolour is enough
+    override = ("\n/* skwd-theme: wallpaper palette replaces Mocha */\n"
+                + "\n".join(recolour(line, m) if "@mocha:" in line else line
+                            for line in palette.splitlines()) + "\n")
+    styles = []
+    for style in backup:
+        # skip the settings entry so importing never touches Stylus settings
+        if not isinstance(style, dict) or "sections" not in style:
+            continue
+        src = style.get("sourceCode") or ""
+        if CATPPUCCIN_LIB_IMPORT in src:
+            style = dict(style, sourceCode=src.replace(
+                CATPPUCCIN_LIB_IMPORT, CATPPUCCIN_LIB_IMPORT + override, 1))
+        styles.append(style)
+    write("stylus.json", json.dumps(styles))
+
+
+def obsidian_vaults():
+    """(vault path, Catppuccin Mocha block) for each vault using that theme."""
+    try:
+        with open(OBSIDIAN_VAULTS) as f:
+            vaults = json.load(f)["vaults"].values()
+    except (OSError, KeyError, TypeError, ValueError):
+        return []
+    found = []
+    for v in vaults:
+        path = v.get("path", "")
+        try:
+            with open(f"{path}/.obsidian/themes/Catppuccin/theme.css") as f:
+                css = f.read()
+        except OSError:
+            continue
+        block = re.search(r"\.theme-dark\.ctp-mocha\s*\{(.*?)\}", css, flags=re.S)
+        if block:
+            found.append((path, block.group(1)))
+    return found
+
+
+def genkan_css(m):
+    """Genkan (dashboard plugin) restyle, appended to the Obsidian snippet.
+    A snippet rather than the plugin's styles.css: Obsidian live-reloads
+    snippets, and plugin updates replace styles.css. The light data-theme keeps
+    Genkan's stock look, since these colours are all dark-palette ones."""
+    root = '#genkan-root.hp-root[data-theme="dark"]'
+    on_accent = m["#1e1e2e"]
+    # roles, not hues: red/mauve/blue can land on one colour in a wallpaper
+    # palette, so the seven note colours use seven separate roles
+    notes = ["#f9e2af", "#fab387", "#f38ba8", "#b4befe",
+             "#f2cdcd", "#94e2d5", "#a6e3a1"]
+    dots = "".join(
+        f'{root} .note-dot[data-note="{i}"] {{ --dot: {c}; --dot-fill: '
+        f'color-mix(in srgb, {c} 75%, {m["#1e1e2e"]}); }}\n'
+        f'{root} #note-card[data-note="{i}"] {{ --note-tint: {c}; }}\n'
+        for i, c in enumerate((m[h] for h in notes), 1))
+    return f"""
+/* Genkan dashboard */
+{root} {{
+  --bg: {m["#1e1e2e"]};
+  --surface-1: {m["#181825"]};
+  --surface-2: {m["#313244"]};
+  --accent: {m["#cba6f7"]};
+  --accent-txt: {m["#cba6f7"]};
+  --accent-lo: color-mix(in srgb, {m["#cba6f7"]} 15%, transparent);
+  --text: {m["#cdd6f4"]};
+  --text-2: {m["#bac2de"]};
+  --text-3: {m["#a6adc8"]};
+  --input-border: {m["#7f849c"]};
+  --success: {m["#a6e3a1"]};
+  --warning: {m["#f9e2af"]};
+  --danger: {m["#f38ba8"]};
+}}
+{root} .bg-glow {{
+  background: radial-gradient(circle,
+    color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 65%);
+}}
+/* the palette's accent is usually pale, so filled controls take dark text */
+{root} .cal-day.today,
+#genkan-root.hp-root[data-theme="dark"] button.cal-day.today,
+{root} .task-check.checked,
+{root} .note-dot,
+{root} .btn-primary,
+{root} .tt-btn.tt-primary,
+{root} .tt-badge.is-running {{ color: {on_accent}; }}
+{root} .cal-day.today.has-note::after {{ background: {on_accent}; }}
+{root} .cal-day.today {{
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 40%, transparent);
+}}
+{root} .btn-primary:hover {{
+  background: color-mix(in srgb, var(--accent) 85%, var(--bg));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 40%, transparent);
+}}
+{root} .clip-card:hover {{
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 18%, transparent);
+}}
+{root} .demo-banner,
+{root} .tab.active {{
+  border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+}}
+{root} .status-bar.status-connected {{
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+  border-color: color-mix(in srgb, var(--success) 25%, transparent);
+  color: var(--success);
+}}
+{root} .status-bar.status-disconnected {{
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+  border-color: color-mix(in srgb, var(--warning) 25%, transparent);
+}}
+{root} .status-bar.status-error {{
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 25%, transparent);
+}}
+{root} .autosave-dot.saved {{
+  box-shadow: 0 0 6px color-mix(in srgb, var(--success) 50%, transparent);
+}}
+{root} .tt-sub.is-running {{ color: var(--success); }}
+{root} .tt-budget[data-state="over"] .tt-left,
+{root} .tt-msg {{ color: var(--danger); }}
+{root} #app.hero-over > .hero,
+{root} #app.hero-over > .hero.loaded {{ background: {m["#313244"]}; }}
+{dots}"""
+
+
+def obsidian(m):
+    """Write the recoloured Mocha block as an enabled snippet in each vault.
+    Obsidian live-reloads snippet files, so open windows update at once."""
+    def triplet(x):
+        # the theme stores most colours as bare "r, g, b" for rgb(var(..), a)
+        rgb = "#%02x%02x%02x" % tuple(int(c) for c in x.group(1, 2, 3))
+        new = m.get(rgb, rgb)
+        return ", ".join(str(int(new[i:i + 2], 16)) for i in (1, 3, 5))
+    for path, block in obsidian_vaults():
+        body = recolour(block, m)
+        body = re.sub(r"\b(\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\b", triplet, body)
+        snippets = f"{path}/.obsidian/snippets"
+        os.makedirs(snippets, exist_ok=True)
+        # body.theme-dark outranks the theme's own selectors
+        with open(f"{snippets}/{OBSIDIAN_SNIPPET}.css", "w") as f:
+            f.write("/* generated by skwd-theme from the Catppuccin theme's "
+                    "Mocha block; do not edit */\n"
+                    f"body.theme-dark,\nbody.theme-dark.ctp-mocha {{{body}}}\n")
+            if os.path.isdir(f"{path}/.obsidian/plugins/genkan"):
+                f.write(genkan_css(m))
+        appearance = f"{path}/.obsidian/appearance.json"
+        try:
+            with open(appearance) as f:
+                conf = json.load(f)
+        except (OSError, ValueError):
+            conf = {}
+        enabled = conf.setdefault("enabledCssSnippets", [])
+        if OBSIDIAN_SNIPPET not in enabled:
+            enabled.append(OBSIDIAN_SNIPPET)
+            with open(appearance, "w") as f:
+                json.dump(conf, f, indent=2)
+
+
+def pywalfox(m):
+    """Firefox UI via Pywalfox, which reads pywal's colors.json."""
+    try:
+        with open(f"{HOME}/.cache/skwd-wall-v2/last-applied.json") as f:
+            wallpaper = json.load(f)["any"]["path"]
+    except (OSError, KeyError, TypeError, ValueError):
+        wallpaper = ""
+    wal = {
+        "wallpaper": wallpaper,
+        "alpha": "100",
+        "special": {"background": m["#1e1e2e"], "foreground": m["#cdd6f4"],
+                    "cursor": m["#f5e0dc"]},
+        "colors": {f"color{i}": m[h] for i, h in enumerate(GHOSTTY_ANSI)},
+    }
+    os.makedirs(f"{HOME}/.cache/wal", exist_ok=True)
+    with open(f"{HOME}/.cache/wal/colors.json", "w") as f:
+        json.dump(wal, f, indent=2)
+    subprocess.run([f"{HOME}/.local/share/pywalfox-venv/bin/pywalfox", "update"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def ghostty_ttys():
+    """The pty of each shell Ghostty spawned (its direct children)."""
+    procs = {}
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            with open(f"/proc/{pid}/stat") as f:
+                stat = f.read()
+            with open(f"/proc/{pid}/comm") as f:
+                comm = f.read().strip()
+        except OSError:
+            continue
+        # comm may contain spaces; ppid is the 2nd field after ") "
+        procs[pid] = (comm, stat.rsplit(") ", 1)[1].split()[1])
+    ghostty = {p for p, (comm, _) in procs.items() if comm == "ghostty"}
+    ttys = set()
+    for pid, (_, ppid) in procs.items():
+        if ppid in ghostty:
+            try:
+                tty = os.readlink(f"/proc/{pid}/fd/0")
+            except OSError:
+                continue
+            if tty.startswith("/dev/pts/"):
+                ttys.add(tty)
+    return ttys
+
+
+def recolour_ghostty(m):
+    """Ghostty 1.1 can't reload config on a signal, so set colours in every
+    open terminal with OSC 4/10/11/12 escape codes instead."""
+    seq = "".join(f"\033]4;{i};{m[h]}\033\\" for i, h in enumerate(GHOSTTY_ANSI))
+    seq += (f"\033]10;{m['#cdd6f4']}\033\\"
+            f"\033]11;{m['#1e1e2e']}\033\\"
+            f"\033]12;{m['#f5e0dc']}\033\\")
+    for tty in ghostty_ttys():
+        try:
+            fd = os.open(tty, os.O_WRONLY | os.O_NONBLOCK | os.O_NOCTTY)
+        except OSError:
+            continue
+        try:
+            os.write(fd, seq.encode())
+        except OSError:
+            pass
+        finally:
+            os.close(fd)
+
+
+def ensure_daemons():
+    """Start the Quickshell bar if it isn't running."""
+    for name, cmd in {
+        "qs": ["qs", "-c", "bar"],
+    }.items():
+        if subprocess.run(["pgrep", "-x", name],
+                          stdout=subprocess.DEVNULL).returncode:
+            subprocess.Popen(cmd, start_new_session=True,
+                             stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "apply"
+    if cmd == "apply":
+        apply()
+    elif cmd == "on":
+        if os.path.exists(DISABLED):
+            os.remove(DISABLED)
+        apply(force=True)
+    elif cmd == "off":
+        os.makedirs(OUT, exist_ok=True)
+        open(DISABLED, "w").close()
+        apply(force=True)
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

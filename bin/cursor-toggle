@@ -1,0 +1,12 @@
+#!/bin/sh
+# Toggle hiding the sway cursor. When on, it vanishes 1ms after it stops
+# moving and only shows while you actually move it.
+state="${XDG_RUNTIME_DIR:-/tmp}/cursor-hidden"
+if [ -e "$state" ]; then
+    swaymsg 'seat * hide_cursor 0' >/dev/null && rm -f "$state"
+    msg="Cursor visible"
+else
+    swaymsg 'seat * hide_cursor 1' >/dev/null && touch "$state"
+    msg="Cursor hidden"
+fi
+command -v notify-send >/dev/null && notify-send -t 1500 "$msg"

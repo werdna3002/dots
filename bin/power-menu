@@ -1,0 +1,38 @@
+
+#!/bin/sh
+
+# Same wallpaper-palette fuzzel theme as the launcher ($menu in the sway
+# config); skwd-theme regenerates it on every wallpaper change. Falls back to
+# the plain fuzzel config if it hasn't been generated yet.
+skwd_conf="$HOME/.cache/skwd-theme/fuzzel.ini"
+[ -f "$skwd_conf" ] && conf="--config=$skwd_conf" || conf=""
+
+choice=$(printf '%s\n' \
+    '  Lock' \
+    '󰒲  Suspend' \
+    '󰍃  Log out' \
+    '󰜉  Reboot' \
+    '  Shut down' \
+    '󰜺  Cancel' |
+    fuzzel $conf --dmenu --prompt='⏻  ' --placeholder='Power' \
+        --lines=6 --width=20 --no-icons)
+
+case "$choice" in
+    *Lock)
+        # the themed lock screen, same as $mod+Shift+x and the idle lock
+        pgrep -x gtklock >/dev/null || ~/.local/bin/gtklock-skwd
+        ;;
+    *Suspend)
+        loginctl suspend
+        ;;
+    *"Log out")
+        swaymsg exit
+        ;;
+    *Reboot)
+        loginctl reboot
+        ;;
+    *"Shut down")
+        loginctl poweroff
+        ;;
+esac
+

@@ -8,12 +8,12 @@ exec dbus-update-activation-environment --all
 exec_always ~/.local/bin/skwd-theme
 seat * xcursor_theme catppuccin-mocha-rosewater-cursors 24
 exec mako -c ~/.cache/skwd-theme/mako
-exec_always pgrep -x vibepanel >/dev/null || /usr/bin/fish /home/andy/.local/bin/start-vibepanel.fish >>/home/andy/.local/state/vibepanel-startup.log 2>&1
+exec_always pgrep -x vibepanel >/dev/null || fish ~/.local/bin/start-vibepanel.fish >>/home/andy/.local/state/vibepanel-startup.log 2>&1
 exec ~/.local/bin/start-bluebubbles-mako
 exec sunsetr
 # Dynamic tiling: alternate split direction based on focused window shape
 exec_always pgrep -f "[b]in/autotiling" >/dev/null || autotiling
-exec pipewire
+# pipewire is started by NixOS (services.pipewire) as a user service
 #lockscreen 
 #Window appearance
 corner_radius 12
@@ -54,7 +54,7 @@ set $right l
 set $term ghostty
 # Your preferred application launcher
 set $menu fuzzel --config ~/.cache/skwd-theme/fuzzel.ini
-bindsym $mod+Shift+p exec --no-startup-id /home/andy/.local/share/keepmenu-venv/bin/keepmenu
+bindsym $mod+Shift+p exec --no-startup-id keepmenu
 
 ### Output configuration
 #

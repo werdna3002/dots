@@ -1,0 +1,11 @@
+#!/bin/sh
+
+set -eu
+
+STATE_DIR="$HOME/.local/state"
+mkdir -p "$STATE_DIR"
+
+# Keep the lock for the lifetime of the Python process.
+exec flock -n "$STATE_DIR/bluebubbles-mako.lock" \
+    python3 "$HOME/.local/bin/bluebubbles-mako.py" \
+    >> "$STATE_DIR/bluebubbles-mako.log" 2>&1

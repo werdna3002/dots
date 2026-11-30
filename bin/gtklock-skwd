@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+"""gtklock with rotating wallpapers, skwd-theme colours and a blurred panel.
+
+usage: gtklock-skwd [--prepare] [gtklock options...]
+
+  --prepare  only render the blurred wallpapers into the cache and exit
+             (run at sway startup so the first lock is instant)
+
+Otherwise this regenerates gtklock's style and layout, then execs gtklock
+with any remaining options (e.g. -d).
+
+GTK 3 CSS has no backdrop blur, so each wallpaper in WALLPAPERS is
+pre-rendered at the monitor's resolution with a blurred rounded panel baked
+in on the right; the custom layout places the login box exactly over it.
+~/.config/gtklock/style.base.css is the source of truth: its Catppuccin
+Mocha hex values are swapped for the wallpaper palette the same way
+skwd-theme does it. Generated files live in ~/.cache/gtklock-skwd/.
+"""
+import hashlib
+import importlib.machinery
+import importlib.util
+import json
+import os
+import random
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+WALLPAPERS = f"{HOME}/Pictures/Wallpapers"
+STYLE_BASE = f"{HOME}/.config/gtklock/style.base.css"
+OUT = f"{HOME}/.cache/gtklock-skwd"
+LAST_APPLIED = f"{HOME}/.cache/skwd-wall-v2/last-applied.json"
+IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
+
+# Panel geometry in logical pixels; the layout and the blur both use these
+PANEL_W, PANEL_H = 440, 520
+PANEL_MARGIN_RIGHT = 110
+PANEL_RADIUS = 28
+BLUR = 22          # logical px
+HOLD, FADE = 30, 2  # seconds each wallpaper is shown / cross-faded
+
+LAYOUT = """<interface>
+<object class="GtkBox" id="window-box">
+  <property name="name">window-box</property>
+  <property name="halign">end</property>
+  <property name="valign">center</property>
+  <property name="margin-end">{margin}</property>
+  <property name="width-request">{w}</property>
+  <property name="height-request">{h}</property>
+  <property name="orientation">vertical</property>
+  <child><object class="GtkBox" id="panel-content">
+    <property name="name">panel-content</property>
+    <property name="valign">center</property>
+    <property name="halign">center</property>
+    <property name="orientation">vertical</property>
+    <property name="spacing">10</property>
+    <child><object class="GtkBox" id="info-box">
+      <property name="name">info-box</property>
+      <property name="halign">center</property>
+      <property name="orientation">vertical</property>
+      <property name="spacing">5</property>
+      <child><object class="GtkBox" id="time-box">
+        <property name="name">time-box</property>
+        <property name="halign">center</property>
+        <property name="orientation">vertical</property>
+        <child><object class="GtkLabel" id="clock-label">
+          <property name="name">clock-label</property>
+          <property name="halign">center</property>
+        </object></child>
+        <child><object class="GtkLabel" id="date-label">
+          <property name="name">date-label</property>
+          <property name="halign">center</property>
+        </object></child>
+      </object></child>
+    </object></child>
+    <child><object class="GtkRevealer" id="body-revealer">
+      <property name="transition-type">none</property>
+      <property name="reveal-child">0</property>
+      <child><object class="GtkGrid" id="body-grid">
+        <property name="row-spacing">5</property>
+        <property name="column-spacing">8</property>
+        <child><object class="GtkLabel" id="input-label">
+          <property name="name">input-label</property>
+          <property name="label"></property>
+        </object><packing>
+          <property name="left-attach">0</property>
+          <property name="top-attach">0</property>
+        </packing></child>
+        <child><object class="GtkEntry" id="input-field">
+          <property name="name">input-field</property>
+          <property name="width-request">320</property>
+          <property name="visibility">0</property>
+          <property name="caps-lock-warning">0</property>
+          <property name="input-purpose">password</property>
+          <property name="placeholder-text">Password</property>
+          <property name="secondary-icon-name">view-reveal-symbolic</property>
+          <signal name="icon-release" handler="window_pw_toggle_vis"/>
+          <signal name="activate" handler="window_pw_check"/>
+        </object><packing>
+          <property name="left-attach">1</property>
+          <property name="top-attach">0</property>
+          <property name="width">2</property>
+        </packing></child>
+        <child><object class="GtkRevealer" id="message-revealer">
+          <property name="transition-type">none</property>
+          <property name="no-show-all">1</property>
+          <child><object class="GtkScrolledWindow" id="message-scrolled-window">
+            <property name="hscrollbar-policy">never</property>
+            <property name="max-content-height">120</property>
+            <property name="propagate-natural-height">1</property>
+            <child><object class="GtkViewport">
+              <child><object class="GtkBox" id="message-box">
+                <property name="orientation">vertical</property>
+                <property name="homogeneous">1</property>
+              </object></child>
+            </object></child>
+          </object></child>
+        </object><packing>
+          <property name="left-attach">1</property>
+          <property name="top-attach">1</property>
+          <property name="width">2</property>
+        </packing></child>
+        <child><object class="GtkBox">
+          <property name="halign">end</property>
+          <property name="spacing">5</property>
+          <child><object class="GtkLabel" id="warning-label">
+            <property name="name">warning-label</property>
+          </object></child>
+          <child><object class="GtkLabel" id="error-label">
+            <property name="name">error-label</property>
+          </object></child>
+          <child><object class="GtkButton" id="unlock-button">
+            <property name="name">unlock-button</property>
+            <property name="label">Unlock</property>
+            <signal name="clicked" handler="window_pw_check"/>
+          </object></child>
+        </object><packing>
+          <property name="left-attach">1</property>
+          <property name="top-attach">2</property>
+          <property name="width">2</property>
+        </packing></child>
+      </object></child>
+    </object></child>
+  </object><packing>
+    <property name="expand">1</property>
+  </packing></child>
+</object>
+</interface>
+"""
+
+
+def skwd_theme():
+    """Load ~/.local/bin/skwd-theme as a module to reuse its palette code."""
+    path = f"{HOME}/.local/bin/skwd-theme"
+    loader = importlib.machinery.SourceFileLoader("skwd_theme", path)
+    spec = importlib.util.spec_from_loader("skwd_theme", loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod
+
+
+def output_size():
+    """Physical size and scale of the focused output (fallback: first)."""
+    try:
+        outs = json.loads(subprocess.run(
+            ["swaymsg", "-t", "get_outputs"], capture_output=True,
+            text=True).stdout)
+        outs = [o for o in outs if o.get("active")]
+        o = next((o for o in outs if o.get("focused")), outs[0])
+        mode = o["current_mode"]
+        return mode["width"], mode["height"], o.get("scale", 1.0)
+    except (ValueError, IndexError, KeyError):
+        return 2880, 1920, 2.0
+
+
+def wallpapers():
+    """All wallpapers, current desktop wallpaper first, the rest shuffled."""
+    try:
+        files = sorted(os.path.join(WALLPAPERS, f) for f in os.listdir(WALLPAPERS)
+                       if f.lower().endswith(IMAGE_EXTS))
+    except FileNotFoundError:
+        return []
+    try:
+        with open(LAST_APPLIED) as f:
+            current = json.load(f)["any"]["path"]
+    except (OSError, KeyError, TypeError, ValueError):
+        current = None
+    random.shuffle(files)
+    if current in files:
+        files.remove(current)
+        files.insert(0, current)
+    return files
+
+
+def render(src, width, height, scale):
+    """Cover-fit src to the output and bake a blurred panel into it."""
+    st = os.stat(src)
+    key = f"{src}|{st.st_mtime_ns}|{width}x{height}@{scale}|" \
+          f"{PANEL_W},{PANEL_H},{PANEL_MARGIN_RIGHT},{PANEL_RADIUS},{BLUR}"
+    dst = f"{OUT}/{hashlib.sha1(key.encode()).hexdigest()[:16]}.jpg"
+    if os.path.exists(dst):
+        return dst
+
+    from PIL import Image, ImageDraw, ImageFilter, ImageOps
+    img = ImageOps.fit(Image.open(src).convert("RGB"), (width, height),
+                       Image.LANCZOS)
+    pw, ph = round(PANEL_W * scale), round(PANEL_H * scale)
+    x = width - round(PANEL_MARGIN_RIGHT * scale) - pw
+    y = (height - ph) // 2
+    blur = round(BLUR * scale)
+    # blur a padded crop so the panel edges don't pull in black
+    pad = blur * 3
+    box = (max(x - pad, 0), max(y - pad, 0),
+           min(x + pw + pad, width), min(y + ph + pad, height))
+    blurred = img.crop(box).filter(ImageFilter.GaussianBlur(blur))
+    blurred = blurred.crop((x - box[0], y - box[1],
+                            x - box[0] + pw, y - box[1] + ph))
+    # antialiased rounded-corner mask, drawn at 4x and scaled down
+    ss = 4
+    mask = Image.new("L", (pw * ss, ph * ss), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        (0, 0, pw * ss - 1, ph * ss - 1),
+        radius=round(PANEL_RADIUS * scale * ss), fill=255)
+    mask = mask.resize((pw, ph), Image.LANCZOS)
+    img.paste(blurred, (x, y), mask)
+
+    tmp = dst + ".tmp"
+    img.save(tmp, "JPEG", quality=92)
+    os.replace(tmp, dst)
+    return dst
+
+
+def wallpaper_css(images):
+    """background-image on window, cross-fading through images in a loop."""
+    def url(p):
+        return f'url("file://{p}")'
+    css = (f"window {{\n    background-image: {url(images[0])};\n"
+           "    background-size: cover;\n"
+           "    background-position: center;\n")
+    if len(images) < 2:
+        return css + "}\n"
+    total = len(images) * (HOLD + FADE)
+    css += f"    animation: gtklock-skwd-wallpapers {total}s linear infinite;\n}}\n\n"
+    css += "@keyframes gtklock-skwd-wallpapers {\n"
+    for i, img in enumerate(images):
+        start = i * (HOLD + FADE) / total * 100
+        end = (i * (HOLD + FADE) + HOLD) / total * 100
+        css += f"    {start:.4f}% {{ background-image: {url(img)}; }}\n"
+        css += f"    {end:.4f}% {{ background-image: {url(img)}; }}\n"
+    css += f"    100% {{ background-image: {url(images[0])}; }}\n}}\n"
+    return css
+
+
+def prune(keep):
+    """Drop cached renders that no longer match a wallpaper."""
+    for f in os.listdir(OUT):
+        p = f"{OUT}/{f}"
+        if f.endswith(".jpg") and p not in keep:
+            os.remove(p)
+
+
+def main():
+    args = sys.argv[1:]
+    prepare = "--prepare" in args
+    args = [a for a in args if a != "--prepare"]
+    os.makedirs(OUT, exist_ok=True)
+
+    width, height, scale = output_size()
+    images = []
+    for src in wallpapers():
+        try:
+            images.append(render(src, width, height, scale))
+        except OSError as e:
+            print(f"gtklock-skwd: skipping {src}: {e}", file=sys.stderr)
+    prune(set(images))
+    if prepare:
+        return
+
+    theme = skwd_theme()
+    with open(STYLE_BASE) as f:
+        css = theme.recolour(f.read(), theme.load_palette())
+    if images:
+        css += "\n/* generated by gtklock-skwd */\n" + wallpaper_css(images)
+    with open(f"{OUT}/style.css", "w") as f:
+        f.write(css)
+    with open(f"{OUT}/layout.xml", "w") as f:
+        f.write(LAYOUT.format(margin=PANEL_MARGIN_RIGHT, w=PANEL_W, h=PANEL_H))
+
+    os.execvp("gtklock", ["gtklock", "--style", f"{OUT}/style.css",
+                          "--layout", f"{OUT}/layout.xml", *args])
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,164 @@
+/* Thunar (GTK3). Written in Catppuccin Mocha: skwd-theme swaps the hex values
+ * for the wallpaper palette and writes ~/.cache/skwd-theme/thunar.css.
+ * Colours follow ghostty: base background, text foreground, surface1 selection.
+ * Adwaita's GTK3 rules hardcode most colours, so @define-color alone can't
+ * reach these widgets. Rules sit under .thunar so other GTK3 apps are left alone. */
+
+/* Translucency: only the window itself carries the 0.85 base, same as ghostty's
+ * background-opacity. Alpha stacks, so everything inside is transparent or a
+ * light tint on top; a second 0.85 layer would look nearly solid. */
+.thunar {
+    background-color: alpha(#1e1e2e, 0.85);
+    color: #cdd6f4;
+}
+
+.thunar .view,
+.thunar iconview,
+.thunar treeview,
+.thunar scrolledwindow,
+.thunar .standard-view {
+    background-color: transparent;
+    color: #cdd6f4;
+}
+
+/* Menu bar, toolbar, status bar */
+.thunar menubar,
+.thunar toolbar {
+    background-color: alpha(#181825, 0.5);
+    background-image: none;
+    color: #cdd6f4;
+    border-color: #313244;
+}
+
+/* The status bar sits inside the view pane, so it shares the view's colour */
+.thunar statusbar,
+.thunar statusbar * {
+    background-color: transparent;
+    background-image: none;
+    color: #a6adc8;
+    border-color: #313244;
+}
+
+.thunar menubar > menuitem:hover {
+    background-color: #45475a;
+    color: #cdd6f4;
+}
+
+/* Sidebar */
+.thunar .sidebar,
+.thunar .sidebar .view,
+.thunar .sidebar treeview,
+.thunar .shortcuts-pane,
+.thunar .shortcuts-pane treeview {
+    background-color: alpha(#181825, 0.5);
+    color: #cdd6f4;
+}
+
+/* Selection: the same pair ghostty uses */
+.thunar .view:selected,
+.thunar .view:selected:focus,
+.thunar iconview:selected,
+.thunar treeview:selected,
+.thunar .view text:selected,
+.thunar entry selection {
+    background-color: #45475a;
+    color: #cdd6f4;
+}
+
+.thunar .view.rubberband,
+.thunar rubberband {
+    background-color: alpha(#cba6f7, 0.2);
+    border: 1px solid #cba6f7;
+}
+
+/* Column headers in list view */
+.thunar treeview header button {
+    background-color: alpha(#181825, 0.5);
+    background-image: none;
+    color: #a6adc8;
+    border-color: #313244;
+    box-shadow: none;
+}
+
+/* Location bar and toolbar buttons */
+.thunar entry {
+    background-color: #313244;
+    background-image: none;
+    color: #cdd6f4;
+    border-color: #45475a;
+    box-shadow: none;
+}
+
+.thunar entry:focus {
+    border-color: #cba6f7;
+}
+
+.thunar toolbar button,
+.thunar .path-bar button {
+    background-color: transparent;
+    background-image: none;
+    color: #cdd6f4;
+    border-color: transparent;
+    box-shadow: none;
+    text-shadow: none;
+    -gtk-icon-shadow: none;
+}
+
+.thunar toolbar button:hover,
+.thunar .path-bar button:hover {
+    background-color: #313244;
+}
+
+.thunar toolbar button:disabled {
+    color: #6c7086;
+}
+
+/* Dividers and scrollbars */
+.thunar separator {
+    background-color: #313244;
+    background-image: none;
+}
+
+/* The pane handle is a wide invisible grab area that paints only 1px,
+ * so colour that image: a background-color would fill the whole handle. */
+.thunar paned > separator {
+    background-color: transparent;
+    background-image: image(#313244);
+    background-size: 1px 1px;
+}
+
+.thunar scrollbar,
+.thunar scrollbar trough {
+    background-color: transparent;
+    border-color: transparent;
+}
+
+.thunar scrollbar slider {
+    background-color: #585b70;
+}
+
+.thunar scrollbar slider:hover {
+    background-color: #cba6f7;
+}
+
+/* Context menus are their own windows, so .thunar can't match them.
+ * This part applies to every GTK3 app. */
+menu,
+.context-menu {
+    background-color: #1e1e2e;
+    color: #cdd6f4;
+    border: 1px solid #45475a;
+}
+
+menu menuitem:hover {
+    background-color: #45475a;
+    color: #cdd6f4;
+}
+
+menu menuitem:disabled {
+    color: #6c7086;
+}
+
+menu separator {
+    background-color: #313244;
+}

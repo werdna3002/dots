@@ -1,0 +1,16 @@
+{
+    "pill": "#313244",
+    "pillHover": "#45475a",
+    "pillPressed": "#585b70",
+    "fg": "#cdd6f4",
+    "dim": "#a6adc8",
+    "accent": "#cba6f7",
+    "accentFg": "#1e1e2e",
+    "blue": "#89b4fa",
+    "red": "#f38ba8",
+    "cyan": "#89dceb",
+    "gold": "#f5c2e7",
+    "green": "#a6e3a1",
+    "yellow": "#f9e2af",
+    "orange": "#fab387"
+}

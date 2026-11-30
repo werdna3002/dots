@@ -1,0 +1,59 @@
+{
+  "components": {
+    "wallpaperSelector": {
+      "activePreset": {
+        "hex": "Style 1"
+      },
+      "displayMode": "hex",
+      "enabled": true,
+      "hexCurve": "flat",
+      "hexParallax": true,
+      "hexShape": "hexagon",
+      "presets": {
+        "hex": [
+          {
+            "name": "Style 1",
+            "params": {
+              "hexArc": true,
+              "hexArcIntensity": 1.2000000476837158,
+              "hexAspect": 100.0,
+              "hexCols": 5,
+              "hexCurve": "flat",
+              "hexCurveFrequency": 1.0,
+              "hexGapX": 6.0,
+              "hexGapY": 6.0,
+              "hexLens": 0.0,
+              "hexLensRadius": 620.0,
+              "hexOrbit": 0.0,
+              "hexOrbitRadius": 620.0,
+              "hexParallax": true,
+              "hexRadius": 100.0,
+              "hexRows": 3,
+              "hexScatter": 0.0,
+              "hexScrollStep": 1,
+              "hexShape": "hexagon",
+              "hexStageDepthAngle": 0.0,
+              "hexStagePerspective": 0.0,
+              "hexStageRotation": 0.0,
+              "hexStageScale": 100.0,
+              "hexStageShearX": 0.0,
+              "hexStageShearY": 0.0,
+              "hexStageX": 0.0,
+              "hexStageY": 0.0,
+              "hexStagger": 50.0,
+              "hexTwist": 0.0
+            }
+          }
+        ]
+      }
+    }
+  },
+  "filterBar": {
+    "visualStyle": "match"
+  },
+  "transition": {
+    "durationMs": 1200,
+    "enabled": true,
+    "shader": "random"
+  }
+}

@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Fake fullscreen that keeps SwayFX's blur.
+
+usage: glass-fullscreen [toggle|restore]
+
+Real fullscreen in sway stops drawing the wallpaper layer, so translucent
+windows (ghostty) turn black and there's nothing to blur. This instead
+floats the focused window over the whole output, drops its border, corners
+and shadow, and hides the Quickshell bar. Run it again to put it back.
+
+A tiled window leaves an invisible placeholder window (from the Quickshell
+bar, `holdSpot`) in its slot, so it goes back exactly where it was however
+autotiling had nested things.
+
+While a window is glass-fullscreen, a small watcher (this script with
+--watch) shows the bar on other workspaces, hides it again when you come
+back, and cleans up if the window closes or gets real-fullscreened.
+
+  toggle   (default) glass-fullscreen the focused window, or restore it
+  restore  put back whatever window is glass-fullscreen
+"""
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+
+import i3ipc
+
+MARK = "_glass_fullscreen"
+STATE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"),
+                     "glass-fullscreen.json")
+SWAY_CONFIG = os.path.expanduser("~/.config/sway/config")
+PLACEHOLDER = "glass-fullscreen-placeholder"
+
+
+def bar(action):
+    subprocess.run(["qs", "ipc", "-c", "bar", "call", "bar", action],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def config_corner_radius():
+    """The global corner_radius, to give the window back on restore."""
+    try:
+        with open(SWAY_CONFIG) as f:
+            m = re.search(r"^\s*corner_radius\s+(\d+)", f.read(), flags=re.M)
+            return int(m.group(1)) if m else 0
+    except OSError:
+        return 0
+
+
+def load_state():
+    try:
+        with open(STATE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def clear_state(state, from_watcher=False):
+    try:
+        os.remove(STATE)
+    except FileNotFoundError:
+        pass
+    if not from_watcher and state and state.get("watcher"):
+        try:
+            os.kill(state["watcher"], signal.SIGTERM)
+        except OSError:
+            pass
+
+
+def restore(sway, state, from_watcher=False):
+    """Put the glass-fullscreen window back how it was and show the bar."""
+    # forget the state and stop the watcher first, so it never reacts to
+    # the changes made here
+    clear_state(state, from_watcher)
+    if state and sway.get_tree().find_by_id(state["id"]):
+        sel = f"[con_id={state['id']}]"
+        border = (f"border {state['border']} {state['border_width']}"
+                  if state["border"] in ("pixel", "normal")
+                  else f"border {state['border']}")
+        # border first, so the size we put back already includes it
+        sway.command(f"{sel} unmark {MARK}, {border}, "
+                     f"corner_radius {config_corner_radius()}, shadows enable")
+        # bar back first: its reserved space returning nudges floating windows
+        bar("unhide")
+        time.sleep(0.1)
+        if state["floating"]:
+            want = state["rect"]
+            place(sway, state["id"], want["x"], want["y"],
+                  want["width"], want["height"])
+        else:
+            retile(sway, state)
+    else:
+        bar("releaseSpot")
+        bar("unhide")
+
+
+def find_placeholder(sway):
+    for con in sway.get_tree().leaves():
+        if con.name == PLACEHOLDER:
+            return con
+    return None
+
+
+def hold_spot(sway, con):
+    """Open the placeholder beside the window (sway inserts new windows
+    after the focused one) and make sure it's invisible. Returns its id."""
+    sway.command(f"[con_id={con.id}] focus")
+    bar("holdSpot")
+    for _ in range(40):
+        ph = find_placeholder(sway)
+        if ph:
+            sway.command(f"[con_id={ph.id}] border none, shadows disable, "
+                         f"blur disable, opacity 0, dim_inactive 0")
+            return ph.id
+        time.sleep(0.025)
+    return None
+
+
+def retile(sway, state):
+    """Tile the window beside its placeholder, then close the placeholder:
+    the window ends up in exactly the slot it left."""
+    sel = f"[con_id={state['id']}]"
+    ph = find_placeholder(sway)
+    if ph:
+        sway.command(f"[con_id={ph.id}] focus")
+    sway.command(f"{sel} floating disable")
+    bar("releaseSpot")
+    sway.command(f"{sel} focus")
+
+
+def place(sway, con_id, x, y, width, height):
+    """Resize and move a floating window, checking until it sticks: sway
+    applies these in a timing-dependent order (it can land a titlebar too
+    high, or keep the default floating size)."""
+    sel = f"[con_id={con_id}]"
+    for _ in range(10):
+        sway.command(f"{sel} resize set {width} px {height} px, "
+                     f"move absolute position {x} px {y} px")
+        time.sleep(0.05)
+        con = sway.get_tree().find_by_id(con_id)
+        if not con:
+            return
+        r = con.rect
+        if (r.x, r.y, r.width, r.height) == (x, y, width, height):
+            return
+
+
+def enter(sway, con):
+    ws = con.workspace()
+    output = next(o for o in sway.get_outputs() if o.name == ws.ipc_data["output"])
+    o = output.rect
+    floating = con.type == "floating_con"
+    # the box as sway reports it, which is what place() checks against
+    rect = {"x": con.rect.x, "y": con.rect.y,
+            "width": con.rect.width, "height": con.rect.height}
+    state = {
+        "id": con.id,
+        "workspace": ws.name,
+        "floating": floating,
+        "rect": rect,
+        "border": con.ipc_data.get("border", "pixel"),
+        "border_width": con.ipc_data.get("current_border_width", 2),
+    }
+    if not floating:
+        state["placeholder"] = hold_spot(sway, con)
+    # hide the bar first: its reserved space going away nudges floating
+    # windows, so the final placement has to come after that settles
+    bar("hide")
+    sel = f"[con_id={con.id}]"
+    sway.command(f"{sel} mark --add {MARK}, floating enable, border none, "
+                 f"corner_radius 0, shadows disable, focus")
+    place(sway, con.id, o.x, o.y, o.width, o.height)
+    watcher = subprocess.Popen([sys.argv[0], "--watch"], start_new_session=True,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    state["watcher"] = watcher.pid
+    with open(STATE, "w") as f:
+        json.dump(state, f)
+
+
+def toggle(sway):
+    state = load_state()
+    focused = sway.get_tree().find_focused()
+    if state:
+        restore(sway, state)
+        # pressing it on a different window moves glass-fullscreen there
+        if focused and focused.id != state["id"]:
+            enter(sway, sway.get_tree().find_by_id(focused.id))
+        return
+    if not focused or focused.type not in ("con", "floating_con") or not (
+            focused.pid or focused.window):
+        return  # an empty workspace or a split container, not a window
+    if focused.fullscreen_mode:
+        sway.command(f"[con_id={focused.id}] fullscreen disable")
+    enter(sway, focused)
+
+
+def watch():
+    """Follow the glass-fullscreen window until it's restored or closes."""
+    sway = i3ipc.Connection()
+
+
+    def on_window(conn, e):
+        state = load_state()
+        if not state:
+            conn.main_quit()
+            return
+        if e.container.id != state["id"]:
+            return
+        if e.change == "move":
+            # follow the window if it's moved to another workspace
+            con = conn.get_tree().find_by_id(state["id"])
+            if con and con.workspace() and con.workspace().name != state["workspace"]:
+                state["workspace"] = con.workspace().name
+                with open(STATE, "w") as f:
+                    json.dump(state, f)
+        elif e.change == "close":
+            clear_state(state, from_watcher=True)
+            bar("releaseSpot")
+            bar("unhide")
+            conn.main_quit()
+        elif e.change == "fullscreen_mode" and e.container.fullscreen_mode:
+            # real fullscreen on top of glass: undo ours so restore is clean
+            restore(conn, state, from_watcher=True)
+            conn.main_quit()
+        elif e.change == "floating" and e.container.type != "floating_con":
+            # tiled again by hand (e.g. 4-finger swipe up): treat as restore
+            restore(conn, state, from_watcher=True)
+            conn.main_quit()
+
+    def on_workspace(conn, e):
+        state = load_state()
+        if not state:
+            conn.main_quit()
+            return
+        if e.change == "focus":
+            bar("hide" if e.current.name == state["workspace"] else "unhide")
+
+    sway.on(i3ipc.Event.WINDOW, on_window)
+    sway.on(i3ipc.Event.WORKSPACE, on_workspace)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    if load_state() is None:
+        return
+    sway.main()
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "toggle"
+    if cmd == "--watch":
+        watch()
+        return
+    sway = i3ipc.Connection()
+    if cmd == "toggle":
+        toggle(sway)
+    elif cmd == "restore":
+        restore(sway, load_state())
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

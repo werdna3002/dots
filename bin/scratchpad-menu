@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Fuzzel picker for sway scratchpad windows.
+
+Lists every window that belongs to the scratchpad (hidden or currently shown),
+with its app icon. Picking a hidden one shows it; picking a shown one focuses it.
+"""
+import json
+import os
+import subprocess
+import sys
+
+FUZZEL = ["fuzzel", "--config", os.path.expanduser("~/.cache/skwd-theme/fuzzel.ini"),
+          "--dmenu", "--index", "--prompt", "scratchpad ❯ "]
+
+
+def windows(node):
+    for child in node.get("nodes", []) + node.get("floating_nodes", []):
+        if child.get("pid") is not None:
+            yield child
+        yield from windows(child)
+
+
+tree = json.loads(subprocess.run(["swaymsg", "-t", "get_tree"],
+                                 capture_output=True, text=True, check=True).stdout)
+wins = [w for w in windows(tree) if w.get("scratchpad_state", "none") != "none"]
+
+if not wins:
+    subprocess.run(["notify-send", "-t", "1500", "Scratchpad", "Scratchpad is empty"])
+    sys.exit(0)
+
+lines = []
+for w in wins:
+    app = w.get("app_id") or (w.get("window_properties") or {}).get("class") or "?"
+    shown = "" if w.get("visible") else "  (hidden)"
+    lines.append(f"{app} — {w.get('name') or ''}{shown}\0icon\x1f{app.lower()}")
+
+pick = subprocess.run(FUZZEL, input="\n".join(lines), capture_output=True, text=True)
+if pick.returncode != 0 or not pick.stdout.strip():
+    sys.exit(0)
+
+w = wins[int(pick.stdout.strip())]
+cmd = "focus" if w.get("visible") else "scratchpad show"
+subprocess.run(["swaymsg", f"[con_id={w['id']}] {cmd}"], capture_output=True)

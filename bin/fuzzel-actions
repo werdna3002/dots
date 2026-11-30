@@ -1,0 +1,31 @@
+#!/bin/sh
+
+choice=$(printf '%s\n' \
+    'Password manager' \
+    'Edit Fish config' \
+    'Edit Fuzzel config' \
+    'Update NixOS' \
+    'Open terminal' \
+    'System monitor' \
+    | fuzzel --dmenu --prompt='Actions: ') || exit 0
+
+case "$choice" in
+    'Password manager')
+        exec fish -ic kp
+        ;;
+    'Edit Fish config')
+        exec ghostty -e fish -ic 'nvim ~/nixos/dotfiles/fish/config.fish'
+        ;;
+    'Edit Fuzzel config')
+        exec ghostty -e fish -ic 'nvim ~/.config/fuzzel/fuzzel.ini'
+        ;;
+    'Update NixOS')
+        exec ghostty -e fish -ic 'sudo nixos-rebuild switch --flake ~/nixos#nixos; read -P "Press Enter to close..."'
+        ;;
+    'Open terminal')
+        exec ghostty
+        ;;
+    'System monitor')
+        exec ghostty -e btop
+        ;;
+esac

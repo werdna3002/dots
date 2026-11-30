@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Change the split direction of the focused window's group, autotiling-aware.
+
+autotiling wraps every window in its own one-child split container, so a
+plain `layout toggle split` only flips that wrapper and nothing visibly
+changes. This walks up from the focused window to the first container that
+actually holds two or more children (or is already tabbed/stacked, so
+toggle can get back out of it) and changes that one instead.
+
+Usage: sway-layout [toggle|splith|splitv|tabbed|stacking]   (default: toggle)
+"""
+import json
+import subprocess
+import sys
+
+
+def focused_path(node, path):
+    """Return the list of nodes from the root down to the focused one."""
+    path = path + [node]
+    if node.get("focused"):
+        return path
+    for child in node["nodes"] + node.get("floating_nodes", []):
+        found = focused_path(child, path)
+        if found:
+            return found
+    return None
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else "toggle"
+    if mode not in ("toggle", "splith", "splitv", "tabbed", "stacking"):
+        sys.exit(__doc__)
+
+    tree = json.loads(subprocess.run(["swaymsg", "-t", "get_tree"],
+                                     capture_output=True, text=True).stdout)
+    path = focused_path(tree, [])
+    if not path:
+        return
+
+    # Walk up until we find a parent with more than one child, or one that's
+    # tabbed/stacked (possibly a wrapper tabbed by older binds); `layout`
+    # acts on the parent of the container it targets, so target the child
+    # of that parent on our path.
+    target = path[-1]
+    for parent in reversed(path[:-1]):
+        if (parent["type"] == "workspace" or len(parent["nodes"]) > 1
+                or parent["layout"] in ("tabbed", "stacked")):
+            break
+        target = parent
+
+    command = "layout toggle split" if mode == "toggle" else f"layout {mode}"
+    subprocess.run(["swaymsg", f"[con_id={target['id']}] {command}"],
+                   stdout=subprocess.DEVNULL)
+
+
+if __name__ == "__main__":
+    main()

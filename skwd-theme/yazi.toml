@@ -1,0 +1,148 @@
+# Yazi flavor in Catppuccin Mocha colours. skwd-theme swaps each Mocha hex
+# for its wallpaper-palette role and writes the result to
+# ~/.config/yazi/flavors/skwd.yazi/flavor.toml. Edit this file, not that one.
+#
+# Roles: #cba6f7 primary  #b4befe secondary  #f5c2e7 tertiary  #f38ba8 error
+#        #1e1e2e surface  #313244/#45475a raised surfaces  #7f849c outline
+#        #cdd6f4 text     #a6e3a1 green  #f9e2af yellow  #89dceb sky
+
+[app]
+overall = {}
+
+[mgr]
+cwd = { fg = "#cba6f7", bold = true }
+
+find_keyword  = { fg = "#f9e2af", bold = true, italic = true, underline = true }
+find_position = { fg = "#f5c2e7", bg = "reset", bold = true, italic = true }
+
+symlink_target = { fg = "#94e2d5", italic = true }
+
+marker_copied   = { fg = "#a6e3a1", bg = "#a6e3a1" }
+marker_cut      = { fg = "#f38ba8", bg = "#f38ba8" }
+marker_marked   = { fg = "#b4befe", bg = "#b4befe" }
+marker_selected = { fg = "#cba6f7", bg = "#cba6f7" }
+marker_symbol   = "│"
+
+count_copied   = { fg = "#1e1e2e", bg = "#a6e3a1" }
+count_cut      = { fg = "#1e1e2e", bg = "#f38ba8" }
+count_selected = { fg = "#1e1e2e", bg = "#cba6f7" }
+
+border_symbol = "│"
+border_style  = { fg = "#585b70" }
+
+syntect_theme = ""
+
+[tabs]
+active   = { fg = "#1e1e2e", bg = "#cba6f7", bold = true }
+inactive = { fg = "#cdd6f4", bg = "#313244" }
+sep_inner = { open = "", close = "" }
+sep_outer = { open = "", close = "" }
+
+[mode]
+normal_main = { fg = "#1e1e2e", bg = "#cba6f7", bold = true }
+normal_alt  = { fg = "#cba6f7", bg = "#313244" }
+select_main = { fg = "#1e1e2e", bg = "#b4befe", bold = true }
+select_alt  = { fg = "#b4befe", bg = "#313244" }
+unset_main  = { fg = "#1e1e2e", bg = "#f38ba8", bold = true }
+unset_alt   = { fg = "#f38ba8", bg = "#313244" }
+
+[indicator]
+parent  = { fg = "#cdd6f4", bg = "#313244" }
+current = { fg = "#cdd6f4", bg = "#45475a", bold = true }
+preview = { underline = true }
+padding = { open = "", close = "" }
+
+[status]
+overall   = {}
+sep_left  = { open = "", close = "" }
+sep_right = { open = "", close = "" }
+
+perm_sep   = { fg = "#585b70" }
+perm_type  = { fg = "#cba6f7" }
+perm_read  = { fg = "#f9e2af" }
+perm_write = { fg = "#f38ba8" }
+perm_exec  = { fg = "#a6e3a1" }
+
+progress_label  = { fg = "#cdd6f4", bold = true }
+progress_normal = { fg = "#cba6f7", bg = "#313244" }
+progress_error  = { fg = "#f38ba8", bg = "#313244" }
+
+[which]
+border          = { fg = "#cba6f7" }
+cols            = 3
+mask            = { bg = "#181825" }
+cand            = { fg = "#cba6f7" }
+rest            = { fg = "#7f849c" }
+desc            = { fg = "#cdd6f4" }
+separator       = "  "
+separator_style = { fg = "#585b70" }
+
+[confirm]
+border     = { fg = "#cba6f7" }
+title      = { fg = "#cba6f7", bold = true }
+body       = { fg = "#cdd6f4" }
+list       = { fg = "#bac2de" }
+btn_yes    = { fg = "#1e1e2e", bg = "#cba6f7", bold = true }
+btn_no     = { fg = "#cdd6f4", bg = "#313244" }
+btn_labels = [ "  [Y]es  ", "  (N)o  " ]
+
+[spot]
+border   = { fg = "#cba6f7" }
+title    = { fg = "#cba6f7", bold = true }
+tbl_col  = { fg = "#b4befe" }
+tbl_cell = { fg = "#1e1e2e", bg = "#cba6f7" }
+
+[notify]
+title_info  = { fg = "#a6e3a1" }
+title_warn  = { fg = "#f9e2af" }
+title_error = { fg = "#f38ba8" }
+
+[pick]
+border   = { fg = "#cba6f7" }
+active   = { fg = "#cba6f7", bold = true }
+inactive = { fg = "#cdd6f4" }
+
+[input]
+border   = { fg = "#cba6f7" }
+title    = { fg = "#cba6f7" }
+value    = { fg = "#cdd6f4" }
+selected = { bg = "#45475a" }
+
+[cmp]
+border   = { fg = "#cba6f7" }
+active   = { fg = "#cdd6f4", bg = "#45475a", bold = true }
+inactive = { fg = "#bac2de" }
+
+[tasks]
+border  = { fg = "#cba6f7" }
+title   = { fg = "#cba6f7" }
+hovered = { fg = "#f5c2e7", bold = true }
+
+[help]
+border  = { fg = "#cba6f7" }
+chord   = { fg = "#b4befe" }
+action  = { fg = "#cdd6f4" }
+hovered = { bg = "#45475a", bold = true }
+
+[filetype]
+rules = [
+	# Image
+	{ mime = "**/image/*", fg = "#f9e2af" },
+	# Media
+	{ mime = "**/{audio,video}/*", fg = "#f5c2e7" },
+	# Archive
+	{ mime = "**/application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "#f38ba8" },
+	# Document
+	{ mime = "**/application/{pdf,doc,rtf}", fg = "#89dceb" },
+	# Virtual file system
+	{ mime = "vfs/{absent,stale}", fg = "#6c7086" },
+	# Special file
+	{ url = "*", is = "orphan", bg = "#f38ba8" },
+	{ url = "*", is = "exec", fg = "#a6e3a1" },
+	# Dummy file
+	{ url = "*", is = "dummy", bg = "#f38ba8" },
+	{ url = "*/", is = "dummy", bg = "#f38ba8" },
+	# Fallback
+	{ url = "*/", fg = "#cba6f7", bold = true },
+	{ url = "*", fg = "#cdd6f4" },
+]
