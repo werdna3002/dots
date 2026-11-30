@@ -13,6 +13,8 @@ return {
                     "cpp",
                     "fish",
                     "lua",
+                    "markdown",
+                    "markdown_inline",
                     "python",
                     "rust",
                     "vim",

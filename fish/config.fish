@@ -10,6 +10,7 @@ if status is-interactive
     set -gx XDG_SESSION_TYPE wayland
     set -gx XDG_CURRENT_DESKTOP sway
     set -gx MOZ_ENABLE_WAYLAND 1
+    set -gx _JAVA_AWT_WM_NONREPARENTING 1
 
     if test -z "$WAYLAND_DISPLAY"; and test (tty) = "/dev/tty1"
 	    exec dbus-run-session sway

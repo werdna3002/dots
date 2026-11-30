@@ -1,0 +1,69 @@
+/* Catppuccin Mocha — VibePanel */
+
+.bar {
+    background-color: #1e1e2e;
+}
+
+.widget {
+    background-color: #313244;
+    color: #cdd6f4;
+}
+
+.popover {
+    background-color: #1e1e2e;
+    color: #cdd6f4;
+}
+
+.widget:hover {
+    background-color: #45475a;
+}
+
+button {
+    background-color: #313244;
+    color: #cdd6f4;
+    border-color: #45475a;
+    border-radius: 12px;
+}
+
+button:hover {
+    background-color: #45475a;
+}
+
+button:checked,
+button:active {
+    background-color: #cba6f7;
+    color: #1e1e2e;
+}
+
+/* Notification popups (same look as the mako config) */
+.notification-toast {
+    background-color: #1e1e2e;
+    color: #cdd6f4;
+    border: 2px solid #cba6f7;
+    border-radius: 12px;
+}
+
+.notification-toast.notification-critical,
+.notification-toast-critical {
+    border-color: #f38ba8;
+}
+
+.notification-toast-icon {
+    color: #cba6f7;
+}
+
+.notification-toast-app {
+    color: #a6adc8;
+}
+
+.notification-toast-summary {
+    color: #cdd6f4;
+}
+
+.notification-toast-body {
+    color: #bac2de;
+}
+
+.notification-toast-dismiss:hover {
+    background: #45475a;
+}

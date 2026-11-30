@@ -31,6 +31,7 @@ return {
         opts = {
             ensure_installed = {
                 "lua_ls",
+                "marksman",
                 "pyright",
                 "clangd",
                 "rust_analyzer",

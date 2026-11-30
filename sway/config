@@ -1,20 +1,32 @@
-# Default config for sway
+#Default config for sway
 #
 # Copy this to ~/.config/sway/config and edit it to your liking.
 #
 # Read `man 5 sway` for a complete reference.
 exec dbus-update-activation-environment --all
-exec_always sh -c 'pgrep -x waybar >/dev/null || waybar'
+# Quickshell bar (qs -c bar) is started by skwd-theme (with wallpaper-palette colours)
+exec_always ~/.local/bin/skwd-theme
 seat * xcursor_theme catppuccin-mocha-rosewater-cursors 24
-exec mako
-exec /usr/bin/fish /home/andy/.local/bin/start-vibepanel.fish >> /home/andy/.local/state/vibepanel-startup.log 2>&1
+exec mako -c ~/.cache/skwd-theme/mako
+exec_always pgrep -x vibepanel >/dev/null || /usr/bin/fish /home/andy/.local/bin/start-vibepanel.fish >>/home/andy/.local/state/vibepanel-startup.log 2>&1
 exec ~/.local/bin/start-bluebubbles-mako
 exec sunsetr
-
+# Dynamic tiling: alternate split direction based on focused window shape
+exec_always pgrep -f "[b]in/autotiling" >/dev/null || autotiling
+exec pipewire
 #lockscreen 
 #Window appearance
 corner_radius 12
 
+#blur
+blur enable
+blur_xray disable
+blur_passes 3
+blur_radius 7
+# Frosted Quickshell menus: blur only behind the drawn panel, not the
+# full-screen transparent click-catcher around it
+layer_effects "quickshell-dashboard" "blur enable; blur_ignore_transparent enable"
+layer_effects "quickshell-media" "blur enable; blur_ignore_transparent enable"
 #Spacing
 gaps inner 10
 gaps outer 6
@@ -41,13 +53,11 @@ set $right l
 # Your preferred terminal emulator
 set $term ghostty
 # Your preferred application launcher
-set $menu fuzzel
+set $menu fuzzel --config ~/.cache/skwd-theme/fuzzel.ini
 bindsym $mod+Shift+p exec --no-startup-id /home/andy/.local/share/keepmenu-venv/bin/keepmenu
 
 ### Output configuration
 #
-# Default wallpaper (more resolutions are available in /usr/share/backgrounds/sway/)
-output * bg ~/Downloads/blackhole.png fill
 #
 # Example configuration:
 #
@@ -68,11 +78,13 @@ output * bg ~/Downloads/blackhole.png fill
 # your displays after another 300 seconds, and turn your screens back on when
 # resumed. It will also lock your screen before your computer goes to sleep.
 
+# Pre-render gtklock-skwd's blurred wallpapers so the first lock is instant
+exec ~/.local/bin/gtklock-skwd --prepare
 exec swayidle -w \
-         timeout 300 'pgrep -x gtklock || gtklock -d' \
+         timeout 300 'pgrep -x gtklock || ~/.local/bin/gtklock-skwd -d' \
          timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
-         before-sleep 'pgrep -x gtklock || gtklock -d' \
-         lock 'pgrep -x gtklock || gtklock -d'
+         before-sleep 'pgrep -x gtklock || ~/.local/bin/gtklock-skwd -d' \
+         lock 'pgrep -x gtklock || ~/.local/bin/gtklock-skwd -d'
 
 ### Input configuration
 #
@@ -91,6 +103,50 @@ exec swayidle -w \
 #
 # You can also configure each device individually.
 # Read `man 5 sway-input` for more information about this section.
+
+input type:touchpad {
+    dwt enabled
+    tap enabled
+    natural_scroll enabled
+    middle_emulation enabled
+}
+
+# $mod+m: toggle the touchpad (and its mouse node) on/off
+bindsym $mod+m input "2362:628:PIXA3854:00_093A:0274_Touchpad" events toggle enabled disabled, \
+               input "2362:628:PIXA3854:00_093A:0274_Mouse" events toggle enabled disabled
+# $mod+Shift+m: hide/show the cursor (see ~/.local/bin/cursor-toggle)
+bindsym $mod+Shift+m exec ~/.local/bin/cursor-toggle
+
+### Animations (SwayFX: window open/close only)
+animation_duration_ms 200
+
+### Swish-style gestures
+# 3-finger left/right: switch workspace
+bindgesture swipe:3:right workspace prev_on_output
+bindgesture swipe:3:left  workspace next_on_output
+
+# 3-finger up: glass fullscreen (keeps the blur; see ~/.local/bin/glass-fullscreen),
+# 3-finger down: minimize to scratchpad ($mod+minus brings it back)
+bindgesture swipe:3:up    exec ~/.local/bin/glass-fullscreen
+bindgesture swipe:3:down  move scratchpad
+
+# 4-finger hold / $mod+Tab: pick a scratchpad window from a menu ($mod+minus still cycles)
+bindgesture hold:4        exec ~/.local/bin/scratchpad-menu
+bindsym $mod+Tab          exec ~/.local/bin/scratchpad-menu
+
+# 4-finger left/right: snap focused window to the left/right half; 4-finger up re-tiles it
+bindgesture swipe:4:left  floating enable, resize set width 50 ppt height 100 ppt, move position 0 0
+bindgesture swipe:4:right floating enable, resize set width 50 ppt height 100 ppt, move position 50 ppt 0
+bindgesture swipe:4:up    floating disable
+
+# 4-finger down: send window to the next workspace and follow it
+bindgesture swipe:4:down  move container to workspace next_on_output, workspace next_on_output
+
+# Pinch: 2-finger outward = fullscreen, 4-finger inward = close
+bindgesture pinch:outward fullscreen enable
+bindgesture pinch:inward kill
+
+default_dim_inactive 0.08
 
 ### Key bindings
 #
@@ -133,7 +189,7 @@ focus_follows_mouse no
     bindsym $mod+Up focus up
     bindsym $mod+Right focus right
    # Lock screen
-bindsym $mod+Shift+x exec gtklock
+bindsym $mod+Shift+x exec ~/.local/bin/gtklock-skwd
 
     # Move the focused window with the same, but add Shift
     bindsym $mod+Shift+$left move left
@@ -174,7 +230,7 @@ bindsym $mod+Shift+x exec gtklock
     # Clipboard history
     exec wl-paste --type text --watch cliphist store
     exec wl-paste --type image --watch cliphist store
-    bindsym $mod+Shift+v exec cliphist list | fuzzel --dmenu | cliphist decode | wl-copy
+    bindsym $mod+Shift+v exec cliphist list | fuzzel --config ~/.cache/skwd-theme/fuzzel.ini --dmenu | cliphist decode | wl-copy
     # We just use 1-10 as the default.
 #
 # Layout stuff:
@@ -186,12 +242,21 @@ bindsym $mod+Shift+x exec gtklock
     bindsym $mod+v splitv
 
     # Switch the current container between different layout styles
-    bindsym $mod+s layout stacking
-    bindsym $mod+w layout tabbed
-    bindsym $mod+e layout toggle split
+    bindsym $mod+s exec ~/.local/bin/sway-layout stacking
+    bindsym $mod+w exec ~/.local/bin/sway-layout tabbed
+    # sway-layout flips the window's real group, not autotiling's
+    # one-window wrapper, so these work with autotiling running.
+    # Toggle side-by-side <-> stacked (also leaves tabbed/stacking mode),
+    # or force one direction:
+    bindsym $mod+e exec ~/.local/bin/sway-layout toggle
+    bindsym $mod+Ctrl+b exec ~/.local/bin/sway-layout splith
+    bindsym $mod+Ctrl+v exec ~/.local/bin/sway-layout splitv
 
-    # Make the current focus fullscreen
-    bindsym $mod+f fullscreen
+    # Make the current focus fullscreen ($mod+f: glass fullscreen,
+    # which keeps the wallpaper and blur behind translucent windows;
+    # $mod+Shift+f: plain fullscreen)
+    bindsym $mod+f exec ~/.local/bin/glass-fullscreen
+    bindsym $mod+Shift+f fullscreen
 
     # Toggle the current focus between tiling and floating mode
     bindsym $mod+Shift+space floating toggle
@@ -266,13 +331,14 @@ bindsym $mod+r mode "resize"
 
 # Make Steam windows float
 for_window [class="steam"] floating enable
-for_window [class="Steam"] floating enable
+for_window [app_id="thunar"] floating enable
+for_window [app_id="imv"] floating enable
 
 # Float Steam dialogs and popups
-for_window [title="Steam"] floating enable
-#
-# Status Bar:
-#
+
+# Blur discord
+for_window [app_id="discord"] opacity 0.85
+for_window [app_id="discord"] blur enable
 # Read `man 5 sway-bar` for more information about this section.
 #bar {
 #    position top
@@ -304,4 +370,14 @@ client.unfocused        #45475a #1e1e2e #a6adc8 #45475a #45475a
 client.focused_inactive #45475a #1e1e2e #a6adc8 #45475a #45475a
 client.urgent           #f38ba8 #1e1e2e #f38ba8 #f38ba8 #f38ba8
 
+# Wallpaper-palette border colours from skwd-theme (overrides the above)
+include ~/.cache/skwd-theme/sway
+
 include /etc/sway/config.d/*
+
+# skwd-wall: wallpaper daemon + picker
+swaybg_command -
+exec env LD_LIBRARY_PATH=$HOME/.local/lib/skwd-paper ~/.local/bin/skwd-walld --wait-for-session
+bindsym $mod+Shift+w exec ~/.local/bin/skwd-wall-v2
+# Recolour apps whenever skwd-wall finishes a new palette
+exec sh -c 'while :; do ~/.local/bin/skwd-helm watch --exec ~/.local/bin/skwd-theme; sleep 2; done'

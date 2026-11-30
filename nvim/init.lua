@@ -19,7 +19,8 @@ vim.opt.expandtab = true
 vim.opt.shiftwidth = 4
 vim.opt.tabstop = 4
 vim.opt.scrolloff = 8
--- Compile and run the current file with F5
+-- Compile and run the current file with F5, in a floating terminal
+local run_term, run_cmd, run_buf
 vim.keymap.set("n", "<F5>", function()
     vim.cmd("write")
 
@@ -39,6 +40,20 @@ vim.keymap.set("n", "<F5>", function()
         py = "python3 " .. vim.fn.shellescape(file),
     }
 
+    -- Rust: use cargo inside a Cargo project, otherwise plain rustc
+    local cargo_toml = vim.fs.find("Cargo.toml", {
+        upward = true,
+        path = vim.fn.expand("%:p:h"),
+    })[1]
+    if cargo_toml then
+        commands.rs = "cd " .. vim.fn.shellescape(vim.fs.dirname(cargo_toml))
+            .. " && cargo run"
+    else
+        commands.rs = "rustc " .. vim.fn.shellescape(file)
+            .. " -o " .. vim.fn.shellescape(output)
+            .. " && " .. vim.fn.shellescape(output)
+    end
+
     local command = commands[ext]
 
     if not command then
@@ -47,9 +62,23 @@ vim.keymap.set("n", "<F5>", function()
         return
     end
 
-    vim.cmd("botright 12new")
-    vim.fn.termopen({ "fish", "-lc", command })
-    vim.cmd("startinsert")
+    -- floatty reuses a live terminal buffer instead of rerunning its command,
+    -- so drop the previous run to get a fresh one
+    run_cmd = { "fish", "-lc", command }
+    if run_buf and vim.api.nvim_buf_is_valid(run_buf) then
+        vim.api.nvim_buf_delete(run_buf, { force = true })
+    end
+
+    run_term = run_term or require("floatty").setup({
+        cmd = function()
+            return run_cmd
+        end,
+        on_open = function(_, buf)
+            run_buf = buf
+        end,
+        window = { title = " Run " },
+    })
+    run_term.toggle({ id = 1 })
 end, { desc = "Compile and run current file" })
 
 vim.keymap.set("n", "<leader>r", function()

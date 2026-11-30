@@ -1,38 +1,166 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
-  "modules": [
-    "title",
-    "separator",
-    "os",
-    "host",
-    "kernel",
-    "uptime",
-    "packages",
-    "shell",
-    "display",
-    "de",
-    "wm",
-    "wmtheme",
-    "theme",
-    "icons",
-    "font",
-    "cursor",
-    "terminal",
-    "terminalfont",
-    "cpu",
-    "gpu",
-    "memory",
-    "swap",
-    "disk",
-    "battery",
-    "poweradapter",
-    "localip",
-    "locale",
-    "break",
-    "colors"
-  ],
   "logo": {
     "type": "auto",
-    "source": "~/.config/fastfetch/logo.txt"
-  }
+    "source": "~/.config/fastfetch/logo.txt",
+    "color": {
+      "1": "blue"
+    },
+    "padding": {
+      "top": 1,
+      "left": 2,
+      "right": 4
+    }
+  },
+  "display": {
+    "separator": " ",
+    "color": {
+      "title": "blue"
+    },
+    "bar": {
+      "char": {
+        "elapsed": "━",
+        "total": "─"
+      },
+      "border": {
+        "left": "",
+        "right": ""
+      },
+      "width": 12
+    },
+    "percent": {
+      "type": [
+        "num",
+        "bar",
+        "num-color"
+      ]
+    }
+  },
+  "modules": [
+    "break",
+    {
+      "type": "title",
+      "color": {
+        "user": "bold_blue",
+        "at": "bright_black",
+        "host": "bold_cyan"
+      }
+    },
+    {
+      "type": "custom",
+      "format": "{#blue}╭─ {#bright_blue}system {#blue}──────────────────────────────"
+    },
+    {
+      "type": "os",
+      "key": "│   os       ",
+      "keyColor": "blue",
+      "format": "{pretty-name}"
+    },
+    {
+      "type": "host",
+      "key": "│   host     ",
+      "keyColor": "blue",
+      "format": "{name}"
+    },
+    {
+      "type": "kernel",
+      "key": "│   kernel   ",
+      "keyColor": "blue",
+      "format": "{release}"
+    },
+    {
+      "type": "packages",
+      "key": "│   packages ",
+      "keyColor": "blue",
+      "format": "{xbps} xbps · {nix-user} nix · {flatpak-all} flatpak"
+    },
+    {
+      "type": "uptime",
+      "key": "│   uptime   ",
+      "keyColor": "blue"
+    },
+    {
+      "type": "custom",
+      "format": "{#blue}╰───────────────────────────────────────"
+    },
+    {
+      "type": "custom",
+      "format": "{#magenta}╭─ {#bright_magenta}desktop {#magenta}─────────────────────────────"
+    },
+    {
+      "type": "wm",
+      "key": "│   wm       ",
+      "keyColor": "magenta",
+      "format": "{pretty-name}"
+    },
+    {
+      "type": "shell",
+      "key": "│   shell    ",
+      "keyColor": "magenta"
+    },
+    {
+      "type": "terminal",
+      "key": "│   terminal ",
+      "keyColor": "magenta"
+    },
+    {
+      "type": "terminalfont",
+      "key": "│   font     ",
+      "keyColor": "magenta"
+    },
+    {
+      "type": "display",
+      "key": "│   display  ",
+      "keyColor": "magenta",
+      "format": "{width}x{height} @ {refresh-rate}Hz"
+    },
+    {
+      "type": "custom",
+      "format": "{#magenta}╰───────────────────────────────────────"
+    },
+    {
+      "type": "custom",
+      "format": "{#cyan}╭─ {#bright_cyan}hardware {#cyan}────────────────────────────"
+    },
+    {
+      "type": "cpu",
+      "key": "│   cpu      ",
+      "keyColor": "cyan",
+      "format": "{name}"
+    },
+    {
+      "type": "gpu",
+      "key": "│   gpu      ",
+      "keyColor": "cyan",
+      "format": "{name}"
+    },
+    {
+      "type": "memory",
+      "key": "│   memory   ",
+      "keyColor": "cyan",
+      "format": "{percentage-bar} {used} / {total}"
+    },
+    {
+      "type": "disk",
+      "key": "│   disk     ",
+      "keyColor": "cyan",
+      "folders": "/",
+      "format": "{size-percentage-bar} {size-used} / {size-total}"
+    },
+    {
+      "type": "battery",
+      "key": "│   battery  ",
+      "keyColor": "cyan",
+      "format": "{capacity-bar} {capacity}"
+    },
+    {
+      "type": "custom",
+      "format": "{#cyan}╰───────────────────────────────────────"
+    },
+    {
+      "type": "colors",
+      "symbol": "circle",
+      "paddingLeft": 2
+    }
+  ]
 }

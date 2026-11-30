@@ -1,39 +1,49 @@
 
 return {
-    {
-        "goolord/alpha-nvim",
-        event = "VimEnter",
-        dependencies = {
-            "nvim-tree/nvim-web-devicons",
+  'nvimdev/dashboard-nvim',
+  event = 'VimEnter',
+  dependencies = { 'nvim-tree/nvim-web-devicons' },
+  config = function()
+    local db = require('dashboard')
+
+    db.setup({
+      theme = 'doom',
+      config = {
+        header = vim.split(require("sprout").pick(), "\n"),
+        center = {
+          {
+            icon = '  ',
+            desc = 'Find File',
+            shortcut = 'SPC f f',
+            action = 'Telescope find_files',
+          },
+          {
+            icon = '  ',
+            desc = 'New File',
+            shortcut = 'SPC f n',
+            action = 'ene | startinsert',
+          },
+          {
+            icon = '  ',
+            desc = 'Find Text',
+            shortcut = 'SPC f g',
+            action = 'Telescope live_grep',
+          },
+          {
+            icon = '  ',
+            desc = 'Recent Files',
+            shortcut = 'SPC f r',
+            action = 'Telescope oldfiles',
+          },
+          {
+            icon = '  ',
+            desc = 'Quit',
+            shortcut = 'SPC q',
+            action = 'qa',
+          },
         },
-        config = function()
-            local alpha = require("alpha")
-            local dashboard = require("alpha.themes.dashboard")
-
-            dashboard.section.header.val = {
-                [[         /\         ]],
-                [[        /  \        ]],
-                [[       / /\ \       ]],
-                [[      / ____ \      ]],
-                [[     /_/    \_\     ]],
-                [[                     ]],
-                [[      VOID + NVIM    ]],
-            }
-
-            dashboard.section.buttons.val = {
-                dashboard.button("f", "  Find file", "<cmd>Telescope find_files<CR>"),
-                dashboard.button("g", "  Search text", "<cmd>Telescope live_grep<CR>"),
-                dashboard.button("r", "  Recent files", "<cmd>Telescope oldfiles<CR>"),
-                dashboard.button("e", "  File explorer", "<cmd>Neotree toggle<CR>"),
-                dashboard.button("p", "  Plugins", "<cmd>Lazy<CR>"),
-                dashboard.button("q", "  Quit", "<cmd>qa<CR>"),
-            }
-
-            dashboard.section.footer.val = "Happy hacking :3"
-
-            dashboard.config.opts.noautocmd = true
-            alpha.setup(dashboard.config)
-        end,
-    },
+        footer = { "⚡ Neovim loaded successfully!" },
+      },
+    })
+  end,
 }
-
