@@ -208,7 +208,7 @@ def spicetify(m):
     block = f"{SPICETIFY_BEGIN}\n[skwd]\n{body.rstrip()}\n{SPICETIFY_END}\n"
     with open(SPICETIFY_INI, "w") as f:
         f.write(base.rstrip("\n") + "\n\n" + block)
-    subprocess.run([f"{HOME}/.spicetify/spicetify", "-q", "refresh"],
+    subprocess.run(["spicetify", "-q", "refresh"],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -464,7 +464,7 @@ def pywalfox(m):
     os.makedirs(f"{HOME}/.cache/wal", exist_ok=True)
     with open(f"{HOME}/.cache/wal/colors.json", "w") as f:
         json.dump(wal, f, indent=2)
-    subprocess.run([f"{HOME}/.local/share/pywalfox-venv/bin/pywalfox", "update"],
+    subprocess.run(["pywalfox", "update"],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
