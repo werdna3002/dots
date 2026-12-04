@@ -88,5 +88,15 @@ vim.keymap.set("n", "<leader>r", function()
         false
     )
 end, { desc = "Run current file" })
+
+-- Leave terminal mode with a double Esc (single Esc still reaches the shell)
+vim.keymap.set("t", "<Esc><Esc>", [[<C-\><C-n>]], { desc = "Exit terminal mode" })
+
+-- Move between windows straight from terminal mode
+vim.keymap.set("t", "<C-h>", [[<C-\><C-n><C-w>h]], { desc = "Window left" })
+vim.keymap.set("t", "<C-j>", [[<C-\><C-n><C-w>j]], { desc = "Window down" })
+vim.keymap.set("t", "<C-k>", [[<C-\><C-n><C-w>k]], { desc = "Window up" })
+vim.keymap.set("t", "<C-l>", [[<C-\><C-n><C-w>l]], { desc = "Window right" })
+
 -- Load lazy.nvim
 require("config.lazy")

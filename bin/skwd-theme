@@ -6,7 +6,8 @@ usage: skwd-theme [apply|on|off]
   apply  regenerate themed files if the palette or a source config changed
          (run by the skwd-helm watch hook and at sway startup)
   on     follow the wallpaper palette again and apply now
-  off    go back to the plain Catppuccin colours from your configs
+  off    use the fixed Nightfox palette instead (configs are authored in
+         Catppuccin Mocha; NIGHTFOX below maps each Mocha colour across)
 
 Your configs stay the source of truth: the Quickshell bar's theme.json, ghostty's gtk.css,
 vibepanel's style.base.css,
@@ -89,6 +90,39 @@ MOCHA = {
     "#f5e0dc": "primary",                    # rosewater (cursor)
 }
 
+# Catppuccin Mocha colour -> Nightfox (EdenEast/nightfox.nvim), used when
+# skwd is off or there's no wallpaper palette yet
+NIGHTFOX = {
+    "#1e1e2e": "#192330",  # base     -> bg1
+    "#181825": "#131a24",  # mantle   -> bg0
+    "#11111b": "#0f151e",  # crust    -> (a step below bg0)
+    "#313244": "#212e3f",  # surface0 -> bg2
+    "#313344": "#212e3f",  # (spicetify's surface0 typo)
+    "#45475a": "#2b3b51",  # surface1 -> sel0
+    "#585b70": "#39506d",  # surface2 -> bg4
+    "#6c7086": "#71839b",  # overlay0 -> fg3
+    "#7f849c": "#738091",  # overlay1 -> comment
+    "#9399b2": "#aeafb0",  # overlay2 -> fg2
+    "#a6adc8": "#aeafb0",  # subtext0 -> fg2
+    "#bac2de": "#bebebe",  # subtext1 -> white.dim
+    "#cdd6f4": "#cdcecf",  # text     -> fg1
+    "#f5e0dc": "#cdcecf",  # rosewater (cursor) -> fg1
+    "#f2cdcd": "#df97db",  # flamingo -> pink.bright
+    "#f5c2e7": "#d67ad2",  # pink     -> pink
+    "#cba6f7": "#9d79d6",  # mauve    -> magenta
+    "#f38ba8": "#c94f6d",  # red      -> red
+    "#eba0ac": "#d16983",  # maroon   -> red.bright
+    "#fab387": "#f4a261",  # peach    -> orange
+    "#f9e2af": "#dbc074",  # yellow   -> yellow
+    "#a6e3a1": "#81b29a",  # green    -> green
+    "#94e2d5": "#63cdcf",  # teal     -> cyan
+    "#89dceb": "#7ad5d6",  # sky      -> cyan.bright
+    "#74c7ec": "#86abdc",  # sapphire -> blue.bright
+    "#89b4fa": "#719cd6",  # blue     -> blue
+    "#b4befe": "#baa1e2",  # lavender -> magenta.bright
+}
+assert set(NIGHTFOX) == set(MOCHA)
+
 # Same colours as the client.* lines in the sway config
 SWAY_CLIENTS = {
     "focused": ["#cba6f7", "#1e1e2e", "#cdd6f4", "#cba6f7", "#cba6f7"],
@@ -113,9 +147,9 @@ VT_ANSI = ["#1e1e2e", "#f38ba8", "#a6e3a1", "#f9e2af",
 
 
 def load_palette():
-    """Mocha -> palette mapping, or identity when disabled / no palette yet."""
+    """Mocha -> palette mapping, or Nightfox when disabled / no palette yet."""
     if os.path.exists(DISABLED) or not os.path.exists(SCHEME):
-        return {h: h for h in MOCHA}
+        return dict(NIGHTFOX)
     with open(SCHEME) as f:
         s = json.load(f)
     pal = {k: v["dark"]["color"] for k, v in s["colors"].items()}

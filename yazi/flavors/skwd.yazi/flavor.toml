@@ -3,53 +3,53 @@
 # for its wallpaper-palette role and writes the result to
 # ~/.config/yazi/flavors/skwd.yazi/flavor.toml. Edit this file, not that one.
 #
-# Roles: #ffb68b primary  #e5bfaa secondary  #ccc992 tertiary  #ffb4ab error
-#        #1a120d surface  #312823/#3d332d raised surfaces  #9f8d84 outline
-#        #f0dfd7 text     #6cef6c green  #efdd6c yellow  #6cd9ef sky
+# Roles: #a2c9fd primary  #bbc7db secondary  #d8bde4 tertiary  #ffb4ab error
+#        #111418 surface  #272a2f/#32353a raised surfaces  #8d9199 outline
+#        #e1e2e8 text     #74e774 green  #e7d874 yellow  #74d4e7 sky
 
 [app]
 overall = {}
 
 [mgr]
-cwd = { fg = "#ffb68b", bold = true }
+cwd = { fg = "#a2c9fd", bold = true }
 
-find_keyword  = { fg = "#efdd6c", bold = true, italic = true, underline = true }
-find_position = { fg = "#ccc992", bg = "reset", bold = true, italic = true }
+find_keyword  = { fg = "#e7d874", bold = true, italic = true, underline = true }
+find_position = { fg = "#d8bde4", bg = "reset", bold = true, italic = true }
 
-symlink_target = { fg = "#6cd9ef", italic = true }
+symlink_target = { fg = "#74d4e7", italic = true }
 
-marker_copied   = { fg = "#6cef6c", bg = "#6cef6c" }
+marker_copied   = { fg = "#74e774", bg = "#74e774" }
 marker_cut      = { fg = "#ffb4ab", bg = "#ffb4ab" }
-marker_marked   = { fg = "#e5bfaa", bg = "#e5bfaa" }
-marker_selected = { fg = "#ffb68b", bg = "#ffb68b" }
+marker_marked   = { fg = "#bbc7db", bg = "#bbc7db" }
+marker_selected = { fg = "#a2c9fd", bg = "#a2c9fd" }
 marker_symbol   = "│"
 
-count_copied   = { fg = "#1a120d", bg = "#6cef6c" }
-count_cut      = { fg = "#1a120d", bg = "#ffb4ab" }
-count_selected = { fg = "#1a120d", bg = "#ffb68b" }
+count_copied   = { fg = "#111418", bg = "#74e774" }
+count_cut      = { fg = "#111418", bg = "#ffb4ab" }
+count_selected = { fg = "#111418", bg = "#a2c9fd" }
 
 border_symbol = "│"
-border_style  = { fg = "#52443c" }
+border_style  = { fg = "#43474e" }
 
 syntect_theme = ""
 
 [tabs]
-active   = { fg = "#1a120d", bg = "#ffb68b", bold = true }
-inactive = { fg = "#f0dfd7", bg = "#312823" }
+active   = { fg = "#111418", bg = "#a2c9fd", bold = true }
+inactive = { fg = "#e1e2e8", bg = "#272a2f" }
 sep_inner = { open = "", close = "" }
 sep_outer = { open = "", close = "" }
 
 [mode]
-normal_main = { fg = "#1a120d", bg = "#ffb68b", bold = true }
-normal_alt  = { fg = "#ffb68b", bg = "#312823" }
-select_main = { fg = "#1a120d", bg = "#e5bfaa", bold = true }
-select_alt  = { fg = "#e5bfaa", bg = "#312823" }
-unset_main  = { fg = "#1a120d", bg = "#ffb4ab", bold = true }
-unset_alt   = { fg = "#ffb4ab", bg = "#312823" }
+normal_main = { fg = "#111418", bg = "#a2c9fd", bold = true }
+normal_alt  = { fg = "#a2c9fd", bg = "#272a2f" }
+select_main = { fg = "#111418", bg = "#bbc7db", bold = true }
+select_alt  = { fg = "#bbc7db", bg = "#272a2f" }
+unset_main  = { fg = "#111418", bg = "#ffb4ab", bold = true }
+unset_alt   = { fg = "#ffb4ab", bg = "#272a2f" }
 
 [indicator]
-parent  = { fg = "#f0dfd7", bg = "#312823" }
-current = { fg = "#f0dfd7", bg = "#3d332d", bold = true }
+parent  = { fg = "#e1e2e8", bg = "#272a2f" }
+current = { fg = "#e1e2e8", bg = "#32353a", bold = true }
 preview = { underline = true }
 padding = { open = "", close = "" }
 
@@ -58,92 +58,92 @@ overall   = {}
 sep_left  = { open = "", close = "" }
 sep_right = { open = "", close = "" }
 
-perm_sep   = { fg = "#52443c" }
-perm_type  = { fg = "#ffb68b" }
-perm_read  = { fg = "#efdd6c" }
+perm_sep   = { fg = "#43474e" }
+perm_type  = { fg = "#a2c9fd" }
+perm_read  = { fg = "#e7d874" }
 perm_write = { fg = "#ffb4ab" }
-perm_exec  = { fg = "#6cef6c" }
+perm_exec  = { fg = "#74e774" }
 
-progress_label  = { fg = "#f0dfd7", bold = true }
-progress_normal = { fg = "#ffb68b", bg = "#312823" }
-progress_error  = { fg = "#ffb4ab", bg = "#312823" }
+progress_label  = { fg = "#e1e2e8", bold = true }
+progress_normal = { fg = "#a2c9fd", bg = "#272a2f" }
+progress_error  = { fg = "#ffb4ab", bg = "#272a2f" }
 
 [which]
-border          = { fg = "#ffb68b" }
+border          = { fg = "#a2c9fd" }
 cols            = 3
-mask            = { bg = "#221a15" }
-cand            = { fg = "#ffb68b" }
-rest            = { fg = "#9f8d84" }
-desc            = { fg = "#f0dfd7" }
+mask            = { bg = "#191c20" }
+cand            = { fg = "#a2c9fd" }
+rest            = { fg = "#8d9199" }
+desc            = { fg = "#e1e2e8" }
 separator       = "  "
-separator_style = { fg = "#52443c" }
+separator_style = { fg = "#43474e" }
 
 [confirm]
-border     = { fg = "#ffb68b" }
-title      = { fg = "#ffb68b", bold = true }
-body       = { fg = "#f0dfd7" }
-list       = { fg = "#d7c2b8" }
-btn_yes    = { fg = "#1a120d", bg = "#ffb68b", bold = true }
-btn_no     = { fg = "#f0dfd7", bg = "#312823" }
+border     = { fg = "#a2c9fd" }
+title      = { fg = "#a2c9fd", bold = true }
+body       = { fg = "#e1e2e8" }
+list       = { fg = "#c3c6cf" }
+btn_yes    = { fg = "#111418", bg = "#a2c9fd", bold = true }
+btn_no     = { fg = "#e1e2e8", bg = "#272a2f" }
 btn_labels = [ "  [Y]es  ", "  (N)o  " ]
 
 [spot]
-border   = { fg = "#ffb68b" }
-title    = { fg = "#ffb68b", bold = true }
-tbl_col  = { fg = "#e5bfaa" }
-tbl_cell = { fg = "#1a120d", bg = "#ffb68b" }
+border   = { fg = "#a2c9fd" }
+title    = { fg = "#a2c9fd", bold = true }
+tbl_col  = { fg = "#bbc7db" }
+tbl_cell = { fg = "#111418", bg = "#a2c9fd" }
 
 [notify]
-title_info  = { fg = "#6cef6c" }
-title_warn  = { fg = "#efdd6c" }
+title_info  = { fg = "#74e774" }
+title_warn  = { fg = "#e7d874" }
 title_error = { fg = "#ffb4ab" }
 
 [pick]
-border   = { fg = "#ffb68b" }
-active   = { fg = "#ffb68b", bold = true }
-inactive = { fg = "#f0dfd7" }
+border   = { fg = "#a2c9fd" }
+active   = { fg = "#a2c9fd", bold = true }
+inactive = { fg = "#e1e2e8" }
 
 [input]
-border   = { fg = "#ffb68b" }
-title    = { fg = "#ffb68b" }
-value    = { fg = "#f0dfd7" }
-selected = { bg = "#3d332d" }
+border   = { fg = "#a2c9fd" }
+title    = { fg = "#a2c9fd" }
+value    = { fg = "#e1e2e8" }
+selected = { bg = "#32353a" }
 
 [cmp]
-border   = { fg = "#ffb68b" }
-active   = { fg = "#f0dfd7", bg = "#3d332d", bold = true }
-inactive = { fg = "#d7c2b8" }
+border   = { fg = "#a2c9fd" }
+active   = { fg = "#e1e2e8", bg = "#32353a", bold = true }
+inactive = { fg = "#c3c6cf" }
 
 [tasks]
-border  = { fg = "#ffb68b" }
-title   = { fg = "#ffb68b" }
-hovered = { fg = "#ccc992", bold = true }
+border  = { fg = "#a2c9fd" }
+title   = { fg = "#a2c9fd" }
+hovered = { fg = "#d8bde4", bold = true }
 
 [help]
-border  = { fg = "#ffb68b" }
-chord   = { fg = "#e5bfaa" }
-action  = { fg = "#f0dfd7" }
-hovered = { bg = "#3d332d", bold = true }
+border  = { fg = "#a2c9fd" }
+chord   = { fg = "#bbc7db" }
+action  = { fg = "#e1e2e8" }
+hovered = { bg = "#32353a", bold = true }
 
 [filetype]
 rules = [
 	# Image
-	{ mime = "**/image/*", fg = "#efdd6c" },
+	{ mime = "**/image/*", fg = "#e7d874" },
 	# Media
-	{ mime = "**/{audio,video}/*", fg = "#ccc992" },
+	{ mime = "**/{audio,video}/*", fg = "#d8bde4" },
 	# Archive
 	{ mime = "**/application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "#ffb4ab" },
 	# Document
-	{ mime = "**/application/{pdf,doc,rtf}", fg = "#6cd9ef" },
+	{ mime = "**/application/{pdf,doc,rtf}", fg = "#74d4e7" },
 	# Virtual file system
-	{ mime = "vfs/{absent,stale}", fg = "#52443c" },
+	{ mime = "vfs/{absent,stale}", fg = "#43474e" },
 	# Special file
 	{ url = "*", is = "orphan", bg = "#ffb4ab" },
-	{ url = "*", is = "exec", fg = "#6cef6c" },
+	{ url = "*", is = "exec", fg = "#74e774" },
 	# Dummy file
 	{ url = "*", is = "dummy", bg = "#ffb4ab" },
 	{ url = "*/", is = "dummy", bg = "#ffb4ab" },
 	# Fallback
-	{ url = "*/", fg = "#ffb68b", bold = true },
-	{ url = "*", fg = "#f0dfd7" },
+	{ url = "*/", fg = "#a2c9fd", bold = true },
+	{ url = "*", fg = "#e1e2e8" },
 ]

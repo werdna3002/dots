@@ -4,20 +4,31 @@
 function fish_greeting
     fortune | cowsay
 end
-# Catppuccin Mocha prompt colors
-set -g fish_color_normal cdd6f4
-set -g fish_color_command a6e3a1
-set -g fish_color_keyword cba6f7
-set -g fish_color_quote f9e2af
-set -g fish_color_redirection 89dceb
-set -g fish_color_end fab387
-set -g fish_color_error f38ba8
-set -g fish_color_param cdd6f4
-set -g fish_color_comment 6c7086
-set -g fish_color_selection --background=45475a
-set -g fish_color_search_match --background=45475a
-set -g fish_color_operator 89dceb
-set -g fish_color_autosuggestion 6c7086
+
+function history
+    echo $history[1]
+end
+
+function nv
+    echo nvim
+end
+
+abbr -a !! --position anywhere --function history
+abbr -a nv --position anywhere --function nv
+# Nightfox prompt colors
+set -g fish_color_normal cdcecf
+set -g fish_color_command 81b29a
+set -g fish_color_keyword 9d79d6
+set -g fish_color_quote dbc074
+set -g fish_color_redirection 7ad5d6
+set -g fish_color_end f4a261
+set -g fish_color_error c94f6d
+set -g fish_color_param cdcecf
+set -g fish_color_comment 71839b
+set -g fish_color_selection --background=2b3b51
+set -g fish_color_search_match --background=2b3b51
+set -g fish_color_operator 7ad5d6
+set -g fish_color_autosuggestion 71839b
 set -g fish_color_valid_path --underline
 
 
@@ -27,7 +38,7 @@ function fish_prompt
     set -l last_status $status
 
     # Current directory
-    set_color cba6f7
+    set_color 9d79d6
     printf '%s' (prompt_pwd)
 
     # Git branch, if inside a Git repository
@@ -35,12 +46,12 @@ function fish_prompt
         set -l branch (command git branch --show-current 2>/dev/null)
 
         if test -n "$branch"
-            set_color 89b4fa
+            set_color 719cd6
             printf '  git:%s' "$branch"
 
             # Show a marker if tracked or untracked changes exist
             if test -n "$(command git status --porcelain 2>/dev/null)"
-                set_color f9e2af
+                set_color dbc074
                 printf ' *'
             end
         end
@@ -48,9 +59,9 @@ function fish_prompt
 
     # Prompt arrow: red if the previous command failed
     if test $last_status -ne 0
-        set_color f38ba8
+        set_color c94f6d
     else
-        set_color a6e3a1
+        set_color 81b29a
     end
 
     printf '❯ '

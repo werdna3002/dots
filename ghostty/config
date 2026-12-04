@@ -68,3 +68,6 @@ config-file = ?/home/andy/.cache/skwd-theme/ghostty
 
 # Added by iglass (https://github.com/vukkt/iglass). Remove with: iglass uninstall
 config-file = ?/home/andy/.config/ghostty/iglass.ghostty
+
+# Close windows/tabs without the "process still running" confirmation
+confirm-close-surface = false

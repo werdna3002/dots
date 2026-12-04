@@ -1,14 +1,13 @@
 return {
     -- Fallback when no skwd palette has been generated yet
     {
-        "catppuccin/nvim",
-        name = "catppuccin",
+        "EdenEast/nightfox.nvim",
         lazy = true,
         opts = {
-            flavour = "mocha",
-            term_colors = true,
-            transparent_background = true,
-            float = { transparent = true },
+            options = {
+                transparent = true,
+                terminal_colors = true,
+            },
         },
     },
     {

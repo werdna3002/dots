@@ -1,6 +1,6 @@
 -- Colorscheme generated from the current skwd wallpaper palette.
 -- skwd-wall-v2 writes a base16 + Material scheme to this file on every
--- wallpaper change; fall back to catppuccin if it's missing or invalid.
+-- wallpaper change; fall back to nightfox if it's missing or invalid.
 local path = vim.fn.expand("~/.cache/skwd-wall-v2/scheme.json")
 
 local ok, scheme = pcall(function()
@@ -8,7 +8,7 @@ local ok, scheme = pcall(function()
 end)
 
 if not ok or type(scheme) ~= "table" or type(scheme.base16) ~= "table" then
-    vim.cmd.colorscheme("catppuccin")
+    vim.cmd.colorscheme("nightfox")
     return
 end
 
