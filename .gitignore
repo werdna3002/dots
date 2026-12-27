@@ -50,3 +50,7 @@
 *.bak-*
 *.orig
 *.old
+
+# Python bytecode caches
+__pycache__/
+*.pyc
