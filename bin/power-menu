@@ -7,6 +7,10 @@
 skwd_conf="$HOME/.cache/skwd-theme/fuzzel.ini"
 [ -f "$skwd_conf" ] && conf="--config=$skwd_conf" || conf=""
 
+# Optional $1: output to open on (the bar passes its own screen); without it
+# fuzzel uses the focused output.
+output="${1:+--output=$1}"
+
 choice=$(printf '%s\n' \
     '  Lock' \
     '󰒲  Suspend' \
@@ -14,7 +18,7 @@ choice=$(printf '%s\n' \
     '󰜉  Reboot' \
     '  Shut down' \
     '󰜺  Cancel' |
-    fuzzel $conf --dmenu --prompt='⏻  ' --placeholder='Power' \
+    fuzzel $conf $output --dmenu --prompt='⏻  ' --placeholder='Power' \
         --lines=6 --width=20 --no-icons)
 
 case "$choice" in
@@ -23,16 +27,16 @@ case "$choice" in
         pgrep -x gtklock >/dev/null || ~/.local/bin/gtklock-skwd
         ;;
     *Suspend)
-        loginctl suspend
+        systemctl suspend
         ;;
     *"Log out")
         swaymsg exit
         ;;
     *Reboot)
-        loginctl reboot
+        systemctl reboot
         ;;
     *"Shut down")
-        loginctl poweroff
+        systemctl poweroff
         ;;
 esac
 

@@ -41,8 +41,8 @@ shadow_color #00000050
 
 
 # No title bars
-default_border pixel 2
-default_floating_border pixel 2
+default_border pixel 4
+default_floating_border pixel 4
 
 ### Variables
 #
@@ -127,7 +127,7 @@ input type:touchpad {
 # $mod+m: toggle the touchpad (and its mouse node) on/off
 bindsym $mod+m input "2362:628:PIXA3854:00_093A:0274_Touchpad" events toggle enabled disabled, \
                input "2362:628:PIXA3854:00_093A:0274_Mouse" events toggle enabled disabled
-# $mod+Shift+m: hide/show the cursor (see ~/.local/bin/cursor-toggle)
+# $mod+Shift+m: hide/show the cursor + inhibit idle while hidden (see ~/.local/bin/cursor-toggle)
 bindsym $mod+Shift+m exec ~/.local/bin/cursor-toggle
 
 ### Animations (SwayFX: window open/close only)
@@ -167,6 +167,8 @@ default_dim_inactive 0.08
 #
     # Start a terminal
     bindsym $mod+Return exec $term
+    #start firefox
+    bindsym $mod+Shift+Return exec firefox
 
     # Kill focused window
     bindsym $mod+Shift+q kill
@@ -348,6 +350,8 @@ bindsym $mod+r mode "resize"
 for_window [class="steam"] floating enable
 for_window [app_id="thunar"] floating enable
 for_window [app_id="imv"] floating enable
+for_window [app_id="firefox"] inhibit_idle focus
+for_window [app_id="com.andy.yazifloat"] floating enable
 
 # Float Steam dialogs and popups
 

@@ -11,6 +11,10 @@ import sys
 
 FUZZEL = ["fuzzel", "--config", os.path.expanduser("~/.cache/skwd-theme/fuzzel.ini"),
           "--dmenu", "--index", "--prompt", "scratchpad ❯ "]
+# Optional argv[1]: output to open on (the bar passes its own screen); without
+# it fuzzel uses the focused output.
+if len(sys.argv) > 1 and sys.argv[1]:
+    FUZZEL.append(f"--output={sys.argv[1]}")
 
 
 def windows(node):

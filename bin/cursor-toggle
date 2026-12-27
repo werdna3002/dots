@@ -1,12 +1,19 @@
 #!/bin/sh
 # Toggle hiding the sway cursor. When on, it vanishes 1ms after it stops
-# moving and only shows while you actually move it.
-state="${XDG_RUNTIME_DIR:-/tmp}/cursor-hidden"
+# moving and only shows while you actually move it. While hidden, idle is
+# also inhibited (wlinhibit holds a Wayland idle inhibitor) so swayidle
+# won't lock or blank the screen.
+dir="${XDG_RUNTIME_DIR:-/tmp}"
+state="$dir/cursor-hidden"
+pidfile="$dir/cursor-toggle-inhibit.pid"
 if [ -e "$state" ]; then
     swaymsg 'seat * hide_cursor 0' >/dev/null && rm -f "$state"
-    msg="Cursor visible"
+    [ -e "$pidfile" ] && kill "$(cat "$pidfile")" 2>/dev/null
+    rm -f "$pidfile"
+    msg="Cursor visible, idle allowed"
 else
     swaymsg 'seat * hide_cursor 1' >/dev/null && touch "$state"
-    msg="Cursor hidden"
+    setsid -f sh -c 'echo $$ > "$1"; exec wlinhibit' sh "$pidfile" >/dev/null 2>&1
+    msg="Cursor hidden, idle inhibited"
 fi
 command -v notify-send >/dev/null && notify-send -t 1500 "$msg"

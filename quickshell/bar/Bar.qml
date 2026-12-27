@@ -105,7 +105,7 @@ PanelWindow {
 
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: bar.run("~/.local/bin/scratchpad-menu")
+                    onClicked: bar.run(`~/.local/bin/scratchpad-menu '${bar.screen.name}'`)
                 }
             }
         }
@@ -284,7 +284,7 @@ PanelWindow {
                 id: powerMouse
                 anchors.fill: parent
                 hoverEnabled: true
-                onClicked: bar.run("~/.local/bin/power-menu")
+                onClicked: bar.run(`~/.local/bin/power-menu '${bar.screen.name}'`)
             }
         }
     }
